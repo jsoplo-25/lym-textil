@@ -210,7 +210,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
           'w-full bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-sm rounded-xl px-3.5 py-2.5 transition-all duration-200 flex items-center justify-between gap-2 outline-none cursor-pointer shadow-xs text-left',
           isOpen && 'ring-2 ring-primary-500/20 border-primary-500 dark:border-primary-500',
           disabled && 'opacity-60 cursor-not-allowed bg-slate-100 dark:bg-slate-800',
-          error && 'border-red-500'
+          error && 'border-error-500'
         )}
       >
         <span className="flex items-center gap-2.5 min-w-0">
@@ -245,7 +245,7 @@ export const TimePicker: React.FC<TimePickerProps> = ({
         )}
       </button>
 
-      {error && <p className="text-xs text-red-500 dark:text-red-400 font-medium pl-1">{error}</p>}
+      {error && <p className="text-xs text-error-500 dark:text-error-400 font-medium pl-1">{error}</p>}
 
       {isOpen && (
         <div

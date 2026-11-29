@@ -28,14 +28,14 @@ const getStatusBadge = (status: string) => {
     case 'REQUESTED':
       return {
         label: 'Solicitud registrada',
-        bg: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
+        bg: 'bg-info-500/10 text-info-700 dark:text-info-300 border-info-500/20',
         icon: Clock,
       };
     case 'IN_PROGRESS':
     case 'IN_PREPARATION':
       return {
         label: 'En proceso',
-        bg: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
+        bg: 'bg-warning-500/10 text-warning-700 dark:text-warning-300 border-warning-500/20',
         icon: Play,
       };
     case 'PAUSED':
@@ -47,7 +47,7 @@ const getStatusBadge = (status: string) => {
     case 'COMPLETED':
       return {
         label: 'Terminado',
-        bg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
+        bg: 'bg-success-500/10 text-success-700 dark:text-success-300 border-success-500/20',
         icon: CheckCircle2,
       };
     default:

@@ -8,7 +8,7 @@ export type BatchStatus =
   | 'DELIVERED'
   | 'DISPATCHED';
 
-export type YarnStatus =
+type YarnStatus =
   | 'IN_PREPARATION' // En preparación
   | 'READY_FOR_PICKUP' // Listo para recojo
   | 'DELIVERED'; // Entregado

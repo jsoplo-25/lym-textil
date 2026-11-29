@@ -8,8 +8,8 @@ export type ModalIconVariant = 'emerald' | 'red' | 'amber' | 'slate';
 /** Estilos del badge de ícono, reutilizados también por ConfirmModal. */
 export const MODAL_ICON_VARIANT_STYLES: Record<ModalIconVariant, string> = {
   emerald: 'bg-primary-500/10 dark:bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/20',
-  red: 'bg-red-500/10 dark:bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/20',
-  amber: 'bg-accent-500/10 dark:bg-accent-500/20 text-accent-500 dark:text-accent-400 border border-accent-500/30',
+  red: 'bg-error-500/10 dark:bg-error-500/15 text-error-600 dark:text-error-400 border border-error-500/20',
+  amber: 'bg-warning-500/10 dark:bg-warning-500/20 text-warning-500 dark:text-warning-400 border border-warning-500/30',
   slate: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20',
 };
 

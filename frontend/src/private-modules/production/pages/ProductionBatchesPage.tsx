@@ -17,6 +17,7 @@ import {
   Copy,
   Loader2,
   PauseCircle,
+  StickyNote,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../../app/store';
@@ -33,24 +34,15 @@ import type {
 import { ProductionBatchModal } from '../components/ProductionBatchModal';
 import { DeleteBatchConfirmModal } from '../components/DeleteBatchConfirmModal';
 import { Tooltip } from '../../../shared/ui/Tooltip';
-import { Skeleton } from '../../../shared/ui/Skeleton';
 import { useToast } from '../../../shared/hooks/useToast';
 import { hasPermission } from '../../../shared/lib/roles';
-import { formatLocalDate } from '../../../shared/lib/utils';
+import { cn, formatLocalDate } from '../../../shared/lib/utils';
 import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { PageHeader } from '../../../shared/ui/PageHeader';
-import { Badge } from '../../../shared/ui/Badge';
+import { Badge, TONE_STYLES } from '../../../shared/ui/Badge';
 import { Button } from '../../../shared/ui/Button';
-import {
-  TableContainer,
-  Table,
-  TableHead,
-  Th,
-  TableBody,
-  Tr,
-  Td,
-  TableEmptyRow,
-} from '../../../shared/ui/Table';
+import { NotesModal } from '../../../shared/ui/NotesModal';
+import { DataTable, TableEmptyState, type DataTableColumn } from '../../../shared/ui/Table';
 
 const STATUS_FILTERS: SelectOption[] = [
   { value: 'ALL', label: 'Todos los estados' },
@@ -62,6 +54,7 @@ export const ProductionBatchesPage: React.FC = () => {
   const navigate = useNavigate();
   const sessionUser = useSelector((state: RootState) => state.session.user);
   const [batches, setBatches] = useState<ProductionBatch[]>([]);
+  const [notesTarget, setNotesTarget] = useState<ProductionBatch | null>(null);
   const [machineOptions, setMachineOptions] = useState<SelectOption[]>([]);
   const [supplierOptions, setSupplierOptions] = useState<SelectOption[]>([]);
   const [stats, setStats] = useState<ProductionStats>({
@@ -216,20 +209,20 @@ export const ProductionBatchesPage: React.FC = () => {
     switch (status) {
       case 'REQUESTED':
         return (
-          <Badge variant="blue" icon={<ClipboardList className="w-3.5 h-3.5" />}>
+          <Badge variant="neutral" icon={<ClipboardList className="w-3.5 h-3.5" />}>
             Solicitud registrada
           </Badge>
         );
       case 'IN_PROGRESS':
       case 'IN_PREPARATION':
         return (
-          <Badge variant="amber" icon={<Loader2 className="w-3.5 h-3.5" />}>
+          <Badge variant="info" icon={<Loader2 className="w-3.5 h-3.5" />}>
             En proceso
           </Badge>
         );
       case 'PAUSED':
         return (
-          <Badge variant="rose" icon={<PauseCircle className="w-3.5 h-3.5" />}>
+          <Badge variant="warning" icon={<PauseCircle className="w-3.5 h-3.5" />}>
             Pausado
           </Badge>
         );
@@ -238,18 +231,227 @@ export const ProductionBatchesPage: React.FC = () => {
       case 'DELIVERED':
       case 'DISPATCHED':
         return (
-          <Badge variant="emerald" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
+          <Badge variant="success" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
             Terminado
           </Badge>
         );
       default:
         return (
-          <Badge variant="slate" icon={<Clock className="w-3.5 h-3.5" />}>
+          <Badge variant="neutral" icon={<Clock className="w-3.5 h-3.5" />}>
             {status}
           </Badge>
         );
     }
   };
+
+  const batchColumns: DataTableColumn<ProductionBatch>[] = [
+    {
+      key: 'batchNumber',
+      header: 'Lote',
+      sortable: true,
+      sortValue: (b) => b.batchNumber,
+      cell: (batch) => (
+        <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white font-mono font-bold text-xs shadow-xs inline-block">
+          {batch.batchNumber}
+        </span>
+      ),
+    },
+    {
+      key: 'trackingCode',
+      header: 'Cód. Seguimiento',
+      sortable: true,
+      sortValue: (b) => b.trackingCode,
+      cell: (batch) =>
+        batch.trackingCode ? (
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800/80 text-primary-700 dark:text-primary-300">
+            <span className="font-mono text-xs font-black tracking-wide">{batch.trackingCode}</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                navigator.clipboard.writeText(batch.trackingCode!);
+                toast.success(`Código de seguimiento [${batch.trackingCode}] copiado.`);
+              }}
+              className="p-1 rounded-md text-primary-600 dark:text-primary-400 hover:bg-primary-100 dark:hover:bg-primary-900/60 transition-colors cursor-pointer"
+              title="Copiar código de seguimiento"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <span className="text-xs text-slate-400 font-mono italic">Sin código</span>
+        ),
+    },
+    {
+      key: 'supplier',
+      header: 'Proveedor / Cliente',
+      sortable: true,
+      sortValue: (b) => b.supplierName,
+      cell: (batch) =>
+        batch.supplierName ? (
+          <div className="flex items-center gap-1.5">
+            <Truck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">{batch.supplierName}</span>
+          </div>
+        ) : (
+          <span className="text-slate-400 italic text-[11px]">Sin proveedor</span>
+        ),
+    },
+    {
+      key: 'yarns',
+      header: 'Hilos en Producción',
+      wrap: true,
+      cell: (batch) =>
+        batch.yarns && batch.yarns.length > 0 ? (
+          <div className="flex items-center gap-1 flex-wrap max-w-xs">
+            {batch.yarns.map((y) => (
+              <span
+                key={y.id}
+                className={cn(
+                  'px-2 py-0.5 rounded-md text-[10px] font-bold border',
+                  TONE_STYLES[
+                    y.status === 'READY_FOR_PICKUP' ? 'success' : y.status === 'DELIVERED' ? 'neutral' : 'warning'
+                  ]
+                )}
+                title={`Estado: ${y.status}`}
+              >
+                {y.yarnName}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="text-slate-400 italic text-[11px]">Sin hilos registrados</span>
+        ),
+    },
+    {
+      key: 'machine',
+      header: 'Máquina',
+      sortable: true,
+      sortValue: (b) => b.machineName,
+      cell: (batch) =>
+        batch.machineName ? (
+          <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">{batch.machineName}</span>
+        ) : (
+          <span className="text-slate-400 italic text-[11px]">Sin máquina</span>
+        ),
+    },
+    {
+      key: 'startDate',
+      header: 'Fecha Inicio',
+      sortable: true,
+      sortValue: (b) => b.startDate,
+      className: 'text-slate-600 dark:text-slate-300',
+      cell: (batch) => (
+        <div className="flex items-center gap-1.5">
+          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="text-xs">{formatLocalDate(batch.startDate)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'totalRolls',
+      header: 'Rollos',
+      sortable: true,
+      sortValue: (b) => b.totalRolls || 0,
+      cell: (batch) => (
+        <span className="font-bold font-mono text-slate-900 dark:text-white px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-xs">
+          {batch.totalRolls || 0}
+        </span>
+      ),
+    },
+    {
+      key: 'totalWeight',
+      header: 'Peso Total',
+      sortable: true,
+      sortValue: (b) => b.totalWeight || 0,
+      cell: (batch) => (
+        <div className="flex flex-col">
+          <span className="font-extrabold font-mono text-primary-600 dark:text-primary-400 text-xs">
+            {(batch.totalWeight || 0).toFixed(2)} Kg
+          </span>
+          {Boolean(batch.totalFabricKg && batch.totalFabricKg > 0) &&
+            (() => {
+              const pct = ((batch.totalWeight || 0) / (batch.totalFabricKg as number)) * 100;
+              const barPct = Math.min(100, Math.max(0, pct));
+              return (
+                <div className="mt-1 min-w-[120px]">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                    <span className="text-slate-400">Meta: {batch.totalFabricKg?.toFixed(2)} Kg</span>
+                    <span className="font-extrabold text-success-600 dark:text-success-400">
+                      {pct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="mt-0.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-success-500' : 'bg-primary-500'}`}
+                      style={{ width: `${barPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Estado Lote',
+      sortable: true,
+      sortValue: (b) => b.status,
+      cell: (batch) => renderStatusBadge(batch.status),
+    },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      align: 'right',
+      stopRowClick: true,
+      cell: (batch) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={batch.notes ? 'Ver notas' : 'Sin notas'}>
+            <button
+              onClick={() => setNotesTarget(batch)}
+              disabled={!batch.notes}
+              aria-label="Ver notas"
+              className="p-2 rounded-xl text-slate-400 hover:text-warning-600 hover:bg-warning-50 dark:hover:bg-warning-950/30 transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+            >
+              <StickyNote className="w-4 h-4" />
+            </button>
+          </Tooltip>
+          <Tooltip content="Ver sábana y rollos">
+            <button
+              onClick={() => navigate(`/production/${batch.id}`)}
+              aria-label="Ver sábana y rollos"
+              className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+          </Tooltip>
+          {canEdit && (
+            <Tooltip content="Editar lote">
+              <button
+                onClick={(e) => handleOpenEdit(batch, e)}
+                aria-label="Editar lote"
+                className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
+              >
+                <Edit2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip content="Eliminar lote">
+              <button
+                onClick={(e) => handleOpenDelete(batch, e)}
+                aria-label="Eliminar lote"
+                className="p-2 rounded-xl text-slate-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -299,15 +501,15 @@ export const ProductionBatchesPage: React.FC = () => {
         {/* Solicitud Registrada */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-info-600 dark:text-info-400 uppercase tracking-wider">
               Solicitud Registrada
             </span>
-            <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-info-500/10 text-info-600 dark:text-info-400 flex items-center justify-center">
               <ClipboardList className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl md:text-3xl font-extrabold text-blue-600 dark:text-blue-400 font-mono">
+            <span className="text-2xl md:text-3xl font-extrabold text-info-600 dark:text-info-400 font-mono">
               {stats.requestedBatches}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">Lotes en proceso de hilado</p>
@@ -338,7 +540,7 @@ export const ProductionBatchesPage: React.FC = () => {
             <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
               Rollos y Kilos
             </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-slate-500/10 text-slate-600 dark:text-slate-400 flex items-center justify-center">
               <Scale className="w-4 h-4" />
             </div>
           </div>
@@ -402,241 +604,44 @@ export const ProductionBatchesPage: React.FC = () => {
       </div>
 
       {/* 4. Table of Batches */}
-      <TableContainer>
-        {isLoading && batches.length === 0 ? (
-          <div className="p-4 sm:p-6 space-y-4">
-            <Skeleton className="h-12 w-full rounded-xl" />
-            <Skeleton className="h-12 w-full rounded-xl" />
-            <Skeleton className="h-12 w-full rounded-xl" />
-          </div>
-        ) : (
-          <Table>
-            <TableHead>
-              <Th>Lote</Th>
-              <Th>Cód. Seguimiento</Th>
-              <Th>Proveedor / Cliente</Th>
-              <Th>Hilos en Producción</Th>
-              <Th>Máquina</Th>
-              <Th>Fecha Inicio</Th>
-              <Th>Rollos</Th>
-              <Th>Peso Total</Th>
-              <Th>Estado Lote</Th>
-              <Th>Notas</Th>
-              <Th align="right">Acciones</Th>
-            </TableHead>
-            <TableBody>
-              {batches.length === 0 ? (
-                <TableEmptyRow colSpan={11}>
-                  <div className="flex flex-col items-center justify-center space-y-3 py-6">
-                    <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-                      <FileSpreadsheet className="w-8 h-8" />
-                    </div>
-                    <div className="space-y-1">
-                      <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-                        No se encontraron lotes de producción
-                      </h3>
-                      <p className="text-xs text-slate-400 max-w-sm">
-                        {searchQuery || selectedMachine !== 'ALL' || selectedSupplier !== 'ALL' || selectedStatus !== 'ALL'
-                          ? 'No hay registros que coincidan con los filtros aplicados. Restablece la búsqueda para ver todos.'
-                          : 'Aún no hay ningún lote de producción registrado. Crea el primer lote para cargar su sábana de rollos.'}
-                      </p>
-                    </div>
-                    {canCreate && !searchQuery && selectedMachine === 'ALL' && selectedSupplier === 'ALL' && selectedStatus === 'ALL' && (
-                      <Button variant="secondary" size="md" className="mt-2" onClick={handleOpenCreate}>
-                        <Plus className="w-4 h-4" />
-                        <span>Crear Primer Lote</span>
-                      </Button>
-                    )}
-                  </div>
-                </TableEmptyRow>
-              ) : (
-                batches.map((batch) => (
-                  <Tr
-                    key={batch.id}
-                    onClick={() => navigate(`/production/${batch.id}`)}
-                    className="cursor-pointer group"
-                  >
-                    {/* N° Lote (Solo lectura, sin botón copiar) */}
-                    <Td>
-                      <span className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-slate-800 text-white font-mono font-bold text-xs shadow-xs inline-block">
-                        {batch.batchNumber}
-                      </span>
-                    </Td>
-
-                    {/* Cód. Seguimiento ÚNICO con botón para copiar */}
-                    <Td>
-                      {batch.trackingCode ? (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800/80 text-primary-700 dark:text-primary-300">
-                          <span className="font-mono text-xs font-black tracking-wide">
-                            {batch.trackingCode}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigator.clipboard.writeText(batch.trackingCode!);
-                              toast.success(`Código de seguimiento [${batch.trackingCode}] copiado.`);
-                            }}
-                            className="p-1 rounded-md text-primary-600 dark:text-primary-400 hover:bg-primary-100 dark:hover:bg-primary-900/60 transition-colors cursor-pointer"
-                            title="Copiar código de seguimiento"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400 font-mono italic">
-                          Sin código
-                        </span>
-                      )}
-                    </Td>
-
-                    {/* Proveedor */}
-                    <Td>
-                      {batch.supplierName ? (
-                        <div className="flex items-center gap-1.5">
-                          <Truck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">
-                            {batch.supplierName}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 italic text-[11px]">Sin proveedor</span>
-                      )}
-                    </Td>
-
-                    {/* Hilos Asignados */}
-                    <Td>
-                      {batch.yarns && batch.yarns.length > 0 ? (
-                        <div className="flex items-center gap-1 flex-wrap max-w-xs">
-                          {batch.yarns.map((y) => (
-                            <span
-                              key={y.id}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${y.status === 'READY_FOR_PICKUP'
-                                ? 'bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 border-primary-300 dark:border-primary-700'
-                                : y.status === 'DELIVERED'
-                                  ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700'
-                                  : 'bg-accent-50 dark:bg-accent-950/40 text-accent-700 dark:text-accent-300 border-accent-300 dark:border-accent-700'
-                                }`}
-                              title={`Estado: ${y.status}`}
-                            >
-                              {y.yarnName}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 italic text-[11px]">Sin hilos registrados</span>
-                      )}
-                    </Td>
-
-                    {/* Máquina */}
-                    <Td>
-                      {batch.machineName ? (
-                        <div>
-                          <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">
-                            {batch.machineName}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 italic text-[11px]">Sin máquina</span>
-                      )}
-                    </Td>
-
-                    {/* Fecha */}
-                    <Td className="text-slate-600 dark:text-slate-300">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="text-xs">
-                          {formatLocalDate(batch.startDate)}
-                        </span>
-                      </div>
-                    </Td>
-
-                    {/* Rollos */}
-                    <Td>
-                      <span className="font-bold font-mono text-slate-900 dark:text-white px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-xs">
-                        {batch.totalRolls || 0}
-                      </span>
-                    </Td>
-
-                    {/* Peso Total */}
-                    <Td>
-                      <div className="flex flex-col">
-                        <span className="font-extrabold font-mono text-primary-600 dark:text-primary-400 text-xs">
-                          {(batch.totalWeight || 0).toFixed(2)} Kg
-                        </span>
-                        {Boolean(batch.totalFabricKg && batch.totalFabricKg > 0) && (() => {
-                          const pct = ((batch.totalWeight || 0) / (batch.totalFabricKg as number)) * 100;
-                          const barPct = Math.min(100, Math.max(0, pct));
-                          return (
-                            <div className="mt-1 min-w-[120px]">
-                              <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                                <span className="text-slate-400">Meta: {batch.totalFabricKg?.toFixed(2)} Kg</span>
-                                <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
-                                  {pct.toFixed(1)}%
-                                </span>
-                              </div>
-                              <div className="mt-0.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-emerald-500' : 'bg-primary-500'}`}
-                                  style={{ width: `${barPct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </Td>
-
-                    {/* Estado General Lote */}
-                    <Td>{renderStatusBadge(batch.status)}</Td>
-
-                    {/* Notas */}
-                    <Td className="max-w-xs truncate text-slate-500 dark:text-slate-400 text-xs">
-                      {batch.notes || <span className="text-slate-400 italic text-[11px]">-</span>}
-                    </Td>
-
-                    {/* Acciones */}
-                    <Td align="right" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1">
-                        <Tooltip content="Ver sábana y rollos">
-                          <button
-                            onClick={() => navigate(`/production/${batch.id}`)}
-                            className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                        </Tooltip>
-                        {canEdit && (
-                          <Tooltip content="Editar lote">
-                            <button
-                              onClick={(e) => handleOpenEdit(batch, e)}
-                              className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                          </Tooltip>
-                        )}
-                        {canDelete && (
-                          <Tooltip content="Eliminar lote">
-                            <button
-                              onClick={(e) => handleOpenDelete(batch, e)}
-                              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </Td>
-                  </Tr>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        )}
-      </TableContainer>
+      <DataTable<ProductionBatch>
+        data={batches}
+        rowKey={(b) => b.id}
+        columns={batchColumns}
+        loading={isLoading && batches.length === 0}
+        onRowClick={(b) => navigate(`/production/${b.id}`)}
+        minWidth="1200px"
+        resultsLabel={{ singular: 'lote', plural: 'lotes' }}
+        emptyState={
+          <TableEmptyState
+            icon={<FileSpreadsheet className="w-8 h-8" />}
+            title="No se encontraron lotes de producción"
+            description={
+              searchQuery || selectedMachine !== 'ALL' || selectedSupplier !== 'ALL' || selectedStatus !== 'ALL'
+                ? 'No hay registros que coincidan con los filtros aplicados. Restablece la búsqueda para ver todos.'
+                : 'Aún no hay ningún lote de producción registrado. Crea el primer lote para cargar su sábana de rollos.'
+            }
+            action={
+              canCreate && !searchQuery && selectedMachine === 'ALL' && selectedSupplier === 'ALL' && selectedStatus === 'ALL' ? (
+                <Button variant="secondary" size="md" className="mt-2" onClick={handleOpenCreate}>
+                  <Plus className="w-4 h-4" />
+                  <span>Crear Primer Lote</span>
+                </Button>
+              ) : undefined
+            }
+          />
+        }
+      />
 
       {/* Modals */}
+      <NotesModal
+        isOpen={!!notesTarget}
+        onClose={() => setNotesTarget(null)}
+        notes={notesTarget?.notes}
+        title="Notas del lote"
+        subtitle={notesTarget?.batchNumber}
+      />
+
       <ProductionBatchModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

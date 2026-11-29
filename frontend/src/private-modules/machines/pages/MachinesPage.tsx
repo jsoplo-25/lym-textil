@@ -10,7 +10,7 @@ import {
   XCircle,
   MapPin,
   Layers,
-  FileText,
+  StickyNote,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../../app/store';
@@ -25,14 +25,14 @@ import type {
 import { MachineModal } from '../components/MachineModal';
 import { DeleteMachineConfirmModal } from '../components/DeleteMachineConfirmModal';
 import { Tooltip } from '../../../shared/ui/Tooltip';
-import { Skeleton } from '../../../shared/ui/Skeleton';
 import { useToast } from '../../../shared/hooks/useToast';
 import { hasPermission } from '../../../shared/lib/roles';
 import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { PageHeader } from '../../../shared/ui/PageHeader';
 import { Badge } from '../../../shared/ui/Badge';
 import { Button } from '../../../shared/ui/Button';
-import { TableContainer, Table, TableHead, Th, TableBody, Tr, Td } from '../../../shared/ui/Table';
+import { NotesModal } from '../../../shared/ui/NotesModal';
+import { DataTable, TableEmptyState, type DataTableColumn } from '../../../shared/ui/Table';
 
 const STATUS_FILTERS: SelectOption[] = [
   { value: 'ALL', label: 'Todos los estados' },
@@ -49,6 +49,7 @@ const TYPE_FILTERS: SelectOption[] = [
 export const MachinesPage: React.FC = () => {
   const sessionUser = useSelector((state: RootState) => state.session.user);
   const [machines, setMachines] = useState<Machine[]>([]);
+  const [notesTarget, setNotesTarget] = useState<Machine | null>(null);
   const [stats, setStats] = useState<MachineStats>({
     total: 0,
     operative: 0,
@@ -64,7 +65,6 @@ export const MachinesPage: React.FC = () => {
   const canCreate = hasPermission(sessionUser, 'machines:create');
   const canEdit = hasPermission(sessionUser, 'machines:edit');
   const canDelete = hasPermission(sessionUser, 'machines:delete');
-  const hasActionPermissions = canEdit || canDelete;
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -153,21 +153,21 @@ export const MachinesPage: React.FC = () => {
     switch (status) {
       case 'OPERATIVE':
         return (
-          <Badge variant="emerald">
+          <Badge variant="success">
             <CheckCircle2 className="w-3.5 h-3.5" />
             Operativa
           </Badge>
         );
       case 'MAINTENANCE':
         return (
-          <Badge variant="amber">
+          <Badge variant="warning">
             <AlertTriangle className="w-3.5 h-3.5" />
             Mantenimiento
           </Badge>
         );
       case 'OUT_OF_SERVICE':
         return (
-          <Badge variant="rose">
+          <Badge variant="error">
             <XCircle className="w-3.5 h-3.5" />
             Fuera de Servicio
           </Badge>
@@ -176,6 +176,129 @@ export const MachinesPage: React.FC = () => {
         return null;
     }
   };
+
+  const machineColumns: DataTableColumn<Machine>[] = [
+    {
+      key: 'code',
+      header: 'Código / Máquina',
+      sortable: true,
+      sortValue: (m) => m.code,
+      cell: (machine) => (
+        <div className="flex items-center gap-3 min-w-[10rem]">
+          <span className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-mono font-extrabold text-[11px] shadow-xs">
+            {machine.code}
+          </span>
+          <p className="font-bold text-slate-900 dark:text-white text-sm">{machine.name}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      header: 'Proceso / Tipo',
+      sortable: true,
+      sortValue: (m) => m.type || 'General',
+      cell: (machine) => (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
+          <Layers className="w-3 h-3 text-slate-400" />
+          {machine.type || 'General'}
+        </span>
+      ),
+    },
+    {
+      key: 'brand',
+      header: 'Marca / Modelo',
+      sortable: true,
+      sortValue: (m) => m.brand,
+      className: 'text-slate-600 dark:text-slate-300',
+      cell: (machine) =>
+        machine.brand || machine.model ? (
+          <div>
+            <span className="font-bold text-slate-800 dark:text-slate-200">{machine.brand || '-'}</span>
+            {machine.model && <span className="text-slate-400 text-[11px] block">{machine.model}</span>}
+          </div>
+        ) : (
+          <span className="text-slate-400 italic">No especificada</span>
+        ),
+    },
+    {
+      key: 'serialNumber',
+      header: 'N° de Serie',
+      sortable: true,
+      sortValue: (m) => m.serialNumber,
+      cell: (machine) =>
+        machine.serialNumber ? (
+          <span className="font-mono text-slate-600 dark:text-slate-400 text-[11px] bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md">
+            {machine.serialNumber}
+          </span>
+        ) : (
+          <span className="text-slate-400 text-[11px] italic">S/N</span>
+        ),
+    },
+    {
+      key: 'location',
+      header: 'Ubicación',
+      sortable: true,
+      sortValue: (m) => m.location,
+      cell: (machine) =>
+        machine.location ? (
+          <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+            <MapPin className="w-3.5 h-3.5 text-primary-500 shrink-0" />
+            <span>{machine.location}</span>
+          </div>
+        ) : (
+          <span className="text-slate-400 text-[11px] italic">Sin asignar</span>
+        ),
+    },
+    {
+      key: 'status',
+      header: 'Estado',
+      sortable: true,
+      sortValue: (m) => m.status,
+      cell: (machine) => renderStatusBadge(machine.status),
+    },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      align: 'right',
+      stopRowClick: true,
+      cell: (machine) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={machine.notes ? 'Ver notas' : 'Sin notas'}>
+            <button
+              onClick={() => setNotesTarget(machine)}
+              disabled={!machine.notes}
+              aria-label="Ver notas"
+              className="p-2 rounded-xl text-slate-400 hover:text-warning-600 hover:bg-warning-50 dark:hover:bg-warning-950/30 transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+            >
+              <StickyNote className="w-4 h-4" />
+            </button>
+          </Tooltip>
+          {canEdit && (
+            <Tooltip content="Editar máquina">
+              <button
+                onClick={() => handleOpenEdit(machine)}
+                aria-label="Editar máquina"
+                className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
+              >
+                <Edit2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip content="Dar de baja máquina">
+              <button
+                onClick={() => handleOpenDelete(machine)}
+                aria-label="Dar de baja máquina"
+                className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -225,15 +348,15 @@ export const MachinesPage: React.FC = () => {
         {/* Operativas */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-success-600 dark:text-success-400 uppercase tracking-wider">
               Operativas
             </span>
-            <div className="w-8 h-8 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-success-500/10 text-success-600 dark:text-success-400 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl md:text-3xl font-extrabold text-primary-600 dark:text-primary-400 font-mono">
+            <span className="text-2xl md:text-3xl font-extrabold text-success-600 dark:text-success-400 font-mono">
               {stats.operative}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">
@@ -245,15 +368,15 @@ export const MachinesPage: React.FC = () => {
         {/* En Mantenimiento */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-accent-600 dark:text-accent-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-warning-600 dark:text-warning-400 uppercase tracking-wider">
               Mantenimiento
             </span>
-            <div className="w-8 h-8 rounded-xl bg-accent-500/10 text-accent-600 dark:text-accent-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-warning-500/10 text-warning-600 dark:text-warning-400 flex items-center justify-center">
               <AlertTriangle className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl md:text-3xl font-extrabold text-accent-600 dark:text-accent-400 font-mono">
+            <span className="text-2xl md:text-3xl font-extrabold text-warning-600 dark:text-warning-400 font-mono">
               {stats.maintenance}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">En servicio técnico o calibración</p>
@@ -263,15 +386,15 @@ export const MachinesPage: React.FC = () => {
         {/* Fuera de Servicio */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-error-600 dark:text-error-400 uppercase tracking-wider">
               Fuera de Servicio
             </span>
-            <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-error-500/10 text-error-600 dark:text-error-400 flex items-center justify-center">
               <XCircle className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl md:text-3xl font-extrabold text-rose-600 dark:text-rose-400 font-mono">
+            <span className="text-2xl md:text-3xl font-extrabold text-error-600 dark:text-error-400 font-mono">
               {stats.outOfService}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">Inactivas o pendientes de repuesto</p>
@@ -319,164 +442,43 @@ export const MachinesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Table / Cards View */}
-      {isLoading && machines.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl p-4 sm:p-6 space-y-4">
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-12 w-full rounded-xl" />
-          <Skeleton className="h-12 w-full rounded-xl" />
-        </div>
-      ) : machines.length === 0 ? (
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-3">
-          <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-            <Cog className="w-8 h-8" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-              No se encontraron máquinas
-            </h3>
-            <p className="text-xs text-slate-400 max-w-sm">
-              {searchQuery || selectedStatus !== 'ALL' || selectedType !== 'ALL'
+      {/* 4. Machines Table */}
+      <DataTable<Machine>
+        data={machines}
+        rowKey={(m) => m.id}
+        columns={machineColumns}
+        loading={isLoading && machines.length === 0}
+        resultsLabel={{ singular: 'máquina', plural: 'máquinas' }}
+        emptyState={
+          <TableEmptyState
+            icon={<Cog className="w-8 h-8" />}
+            title="No se encontraron máquinas"
+            description={
+              searchQuery || selectedStatus !== 'ALL' || selectedType !== 'ALL'
                 ? 'No hay registros que coincidan con los filtros aplicados. Intenta restablecer los filtros de búsqueda.'
-                : 'Aún no has registrado ninguna máquina en el sistema. Comienza dando de alta la primera máquina.'}
-            </p>
-          </div>
-          {canCreate && !searchQuery && selectedStatus === 'ALL' && selectedType === 'ALL' && (
-            <Button variant="secondary" size="cta" onClick={handleOpenCreate} className="mt-2">
-              <Plus className="w-4 h-4" />
-              <span>Registrar Primera Máquina</span>
-            </Button>
-          )}
-        </div>
-      ) : (
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <Th>Código / Máquina</Th>
-              <Th>Proceso / Tipo</Th>
-              <Th>Marca / Modelo</Th>
-              <Th>N° de Serie</Th>
-              <Th>Ubicación</Th>
-              <Th>Estado</Th>
-              <Th>Notas</Th>
-              {hasActionPermissions && <Th align="right">Acciones</Th>}
-            </TableHead>
-            <TableBody>
-              {machines.map((machine) => (
-                <Tr key={machine.id}>
-                  {/* Código y Nombre */}
-                  <Td>
-                    <div className="flex items-center gap-3 min-w-[10rem]">
-                      <span className="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-mono font-extrabold text-[11px] shadow-xs">
-                        {machine.code}
-                      </span>
-                      <div>
-                        <p className="font-bold text-slate-900 dark:text-white text-sm">
-                          {machine.name}
-                        </p>
-                      </div>
-                    </div>
-                  </Td>
-
-                  {/* Tipo / Proceso */}
-                  <Td>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]">
-                      <Layers className="w-3 h-3 text-slate-400" />
-                      {machine.type || 'General'}
-                    </span>
-                  </Td>
-
-                  {/* Marca y Modelo */}
-                  <Td className="text-slate-600 dark:text-slate-300">
-                    {machine.brand || machine.model ? (
-                      <div>
-                        <span className="font-bold text-slate-800 dark:text-slate-200">
-                          {machine.brand || '-'}
-                        </span>
-                        {machine.model && (
-                          <span className="text-slate-400 text-[11px] block">{machine.model}</span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-slate-400 italic">No especificada</span>
-                    )}
-                  </Td>
-
-                  {/* N° Serie */}
-                  <Td>
-                    {machine.serialNumber ? (
-                      <span className="font-mono text-slate-600 dark:text-slate-400 text-[11px] bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md">
-                        {machine.serialNumber}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 text-[11px] italic">S/N</span>
-                    )}
-                  </Td>
-
-                  {/* Ubicación */}
-                  <Td>
-                    {machine.location ? (
-                      <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                        <MapPin className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                        <span>{machine.location}</span>
-                      </div>
-                    ) : (
-                      <span className="text-slate-400 text-[11px] italic">Sin asignar</span>
-                    )}
-                  </Td>
-
-                  {/* Estado */}
-                  <Td>{renderStatusBadge(machine.status)}</Td>
-
-                  {/* Observaciones / Notas */}
-                  <Td className="max-w-[10rem] sm:max-w-xs">
-                    {machine.notes ? (
-                      <Tooltip content={machine.notes}>
-                        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400 truncate cursor-help">
-                          <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{machine.notes}</span>
-                        </div>
-                      </Tooltip>
-                    ) : (
-                      <span className="text-slate-400 text-[11px] italic">-</span>
-                    )}
-                  </Td>
-
-                  {/* Acciones */}
-                  {hasActionPermissions && (
-                    <Td align="right">
-                      <div className="flex items-center justify-end gap-1">
-                        {canEdit && (
-                          <Tooltip content="Editar máquina">
-                            <button
-                              onClick={() => handleOpenEdit(machine)}
-                              className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                          </Tooltip>
-                        )}
-                        {canDelete && (
-                          <Tooltip content="Dar de baja máquina">
-                            <button
-                              onClick={() => handleOpenDelete(machine)}
-                              className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </Td>
-                  )}
-                </Tr>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+                : 'Aún no has registrado ninguna máquina en el sistema. Comienza dando de alta la primera máquina.'
+            }
+            action={
+              canCreate && !searchQuery && selectedStatus === 'ALL' && selectedType === 'ALL' ? (
+                <Button variant="secondary" size="cta" onClick={handleOpenCreate} className="mt-2">
+                  <Plus className="w-4 h-4" />
+                  <span>Registrar Primera Máquina</span>
+                </Button>
+              ) : undefined
+            }
+          />
+        }
+      />
 
       {/* Modals */}
+      <NotesModal
+        isOpen={!!notesTarget}
+        onClose={() => setNotesTarget(null)}
+        notes={notesTarget?.notes}
+        title="Notas de la máquina"
+        subtitle={notesTarget ? `${notesTarget.code} · ${notesTarget.name}` : undefined}
+      />
+
       <MachineModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

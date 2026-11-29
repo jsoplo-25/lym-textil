@@ -20,12 +20,12 @@ export interface ConfirmModalProps {
 const VARIANT_ICON = { danger: 'red', primary: 'emerald' } as const;
 
 const VARIANT_BUTTON = {
-  danger: 'bg-red-600 hover:bg-red-500 shadow-red-600/25',
+  danger: 'bg-error-600 hover:bg-error-500 shadow-error-600/25',
   primary: 'bg-primary-600 hover:bg-primary-500 shadow-primary-600/25',
 } as const;
 
 const VARIANT_GLOW = {
-  danger: 'bg-red-500/10 dark:bg-red-500/15',
+  danger: 'bg-error-500/10 dark:bg-error-500/15',
   primary: 'bg-primary-500/10 dark:bg-primary-500/15',
 } as const;
 

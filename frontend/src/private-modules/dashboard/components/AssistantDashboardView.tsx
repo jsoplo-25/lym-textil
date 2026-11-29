@@ -106,24 +106,6 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
               : 'Todo aprobado y al día'
           }
           icon={<CheckCircle2 className="w-6 h-6" />}
-          iconBg={
-            (stats?.rollsByStatus.readyForApproval ?? 0) > 0
-              ? 'bg-accent-500/20'
-              : 'bg-primary-500/15'
-          }
-          iconColor={
-            (stats?.rollsByStatus.readyForApproval ?? 0) > 0
-              ? 'text-accent-600 dark:text-accent-400'
-              : 'text-primary-600 dark:text-primary-400'
-          }
-          badge={{
-            text:
-              (stats?.rollsByStatus.readyForApproval ?? 0) > 0
-                ? 'Acción requerida'
-                : 'Al día',
-            variant:
-              (stats?.rollsByStatus.readyForApproval ?? 0) > 0 ? 'amber' : 'emerald',
-          }}
           isLoading={isLoading}
         />
 
@@ -132,9 +114,6 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.rollsByStatus.readyForPickup ?? 0}
           subtitle="Rollos aprobados para retiro del cliente"
           icon={<PackageCheck className="w-6 h-6" />}
-          iconBg="bg-primary-500/15"
-          iconColor="text-primary-600 dark:text-primary-400"
-          badge={{ text: 'Para Entrega', variant: 'emerald' }}
           isLoading={isLoading}
         />
 
@@ -143,9 +122,6 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.activeBatches ?? 0}
           subtitle={`${stats?.completedBatches ?? 0} lotes concluidos exitosamente`}
           icon={<Factory className="w-6 h-6" />}
-          iconBg="bg-blue-500/15"
-          iconColor="text-blue-600 dark:text-blue-400"
-          badge={{ text: 'En Tejeduría', variant: 'blue' }}
           isLoading={isLoading}
         />
 
@@ -154,9 +130,6 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.totalSuppliers ?? 0}
           subtitle="Proveedores registrados en el sistema"
           icon={<Building2 className="w-6 h-6" />}
-          iconBg="bg-purple-500/15"
-          iconColor="text-purple-600 dark:text-purple-400"
-          badge={{ text: 'Hilado & Clientes', variant: 'purple' }}
           isLoading={isLoading}
         />
       </div>
@@ -169,14 +142,14 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-accent-500" />
+                  <CheckCircle2 className="w-5 h-5 text-warning-500" />
                   <span>Mesa de Aprobación de Rollos</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Revisa y aprueba rollos pesados por los tejedores para habilitar su recojo
                 </p>
               </div>
-              <Badge variant={pendingApprovals.length > 0 ? 'amber' : 'emerald'} size="sm">
+              <Badge variant={pendingApprovals.length > 0 ? 'warning' : 'success'} size="sm">
                 {pendingApprovals.length} por aprobar
               </Badge>
             </div>
@@ -203,11 +176,11 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
                 {pendingApprovals.map((roll) => (
                   <div
                     key={roll.rollId}
-                    className="p-4 rounded-lg bg-accent-50/60 dark:bg-accent-950/20 border border-accent-200/80 dark:border-accent-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-accent-400 transition-all"
+                    className="p-4 rounded-lg bg-warning-50/60 dark:bg-warning-950/20 border border-warning-200/80 dark:border-warning-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-warning-400 transition-all"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-sm font-semibold text-accent-800 dark:text-accent-200">
+                        <span className="font-mono text-sm font-semibold text-warning-800 dark:text-warning-200">
                           Rollo #{roll.rollNumber}
                         </span>
                         <NavLink
@@ -266,7 +239,7 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <Factory className="w-5 h-5 text-blue-500" />
+                  <Factory className="w-5 h-5 text-info-500" />
                   <span>Avance de Lotes Activos</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -290,7 +263,7 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
                 >
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-300">
+                      <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-info-500/10 text-info-700 dark:text-info-300">
                         {batch.batchNumber}
                       </span>
                       <span className="text-xs font-bold text-slate-900 dark:text-white truncate min-w-0 max-w-[10rem] min-[400px]:max-w-[14rem] sm:max-w-sm">
@@ -338,7 +311,7 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
                   Rollos aprobados esperando recojo del cliente
                 </p>
               </div>
-              <Badge variant="emerald" size="sm">
+              <Badge variant="success" size="sm">
                 {readyForPickupRolls.length}
               </Badge>
             </div>

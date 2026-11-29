@@ -31,7 +31,9 @@ import { useToast } from '../../../shared/hooks/useToast';
 import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { PageHeader } from '../../../shared/ui/PageHeader';
 import { Button } from '../../../shared/ui/Button';
+import { Badge } from '../../../shared/ui/Badge';
 import { hasPermission } from '../../../shared/lib/roles';
+import { DataTable, TableEmptyState, type DataTableColumn } from '../../../shared/ui/Table';
 
 const STATUS_FILTERS: SelectOption[] = [
   { value: 'ALL', label: 'Todos los estados' },
@@ -135,22 +137,141 @@ export const SuppliersPage: React.FC = () => {
     }
   };
 
-  const getStatusBadge = (status: SupplierStatus) => {
-    if (status === 'ACTIVE') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary-500 animate-pulse" />
-          Activo
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20">
-        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+  const getStatusBadge = (status: SupplierStatus) =>
+    status === 'ACTIVE' ? (
+      <Badge variant="success" dot>
+        Activo
+      </Badge>
+    ) : (
+      <Badge variant="neutral" dot>
         Inactivo
-      </span>
+      </Badge>
     );
-  };
+
+  const yarnText = (sp: Supplier): string =>
+    !sp.yarnTypes
+      ? ''
+      : Array.isArray(sp.yarnTypes)
+      ? sp.yarnTypes.join(', ')
+      : String(sp.yarnTypes).trim();
+
+  const supplierColumns: DataTableColumn<Supplier>[] = [
+    {
+      key: 'document',
+      header: 'RUC / Documento',
+      sortable: true,
+      sortValue: (sp) => sp.document,
+      cell: (sp) => (
+        <span className="font-mono font-extrabold text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+          {sp.document}
+        </span>
+      ),
+    },
+    {
+      key: 'name',
+      header: 'Razón Social / Cliente',
+      sortable: true,
+      sortValue: (sp) => sp.name,
+      cell: (sp) => (
+        <div className="space-y-0.5">
+          <p className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">{sp.name}</p>
+          {sp.address && (
+            <p className="text-[11px] text-slate-400 flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+              <span className="truncate max-w-[12rem] sm:max-w-xs">{sp.address}</span>
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'contact',
+      header: 'Contacto & Correo',
+      className: 'text-slate-600 dark:text-slate-300',
+      cell: (sp) => (
+        <div className="space-y-1">
+          {sp.phone && (
+            <p className="flex items-center gap-1.5 font-mono text-xs">
+              <Phone className="w-3 h-3 text-slate-400" />
+              <span>{sp.phone}</span>
+            </p>
+          )}
+          {sp.email && (
+            <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
+              <Mail className="w-3 h-3 text-slate-400" />
+              <span className="truncate max-w-[180px]">{sp.email}</span>
+            </p>
+          )}
+          {!sp.phone && !sp.email && <span className="text-slate-400">-</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'yarnTypes',
+      header: 'Hilados Suministrados',
+      sortable: true,
+      sortValue: yarnText,
+      cell: (sp) =>
+        yarnText(sp) ? (
+          <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+            <Layers className="w-3.5 h-3.5 text-primary-500 shrink-0" />
+            <span className="font-semibold">{yarnText(sp)}</span>
+          </div>
+        ) : (
+          <span className="text-slate-400 italic text-[11px]">No especificado</span>
+        ),
+    },
+    {
+      key: 'batches',
+      header: 'Lotes',
+      align: 'center',
+      sortable: true,
+      sortValue: (sp) => sp._count?.productionBatches || 0,
+      className: 'font-mono font-bold text-xs text-slate-700 dark:text-slate-300',
+      cell: (sp) => sp._count?.productionBatches || 0,
+    },
+    {
+      key: 'status',
+      header: 'Estado',
+      align: 'center',
+      sortable: true,
+      sortValue: (sp) => sp.status,
+      cell: (sp) => getStatusBadge(sp.status),
+    },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      align: 'right',
+      hidden: !hasActionPermissions,
+      stopRowClick: true,
+      cell: (sp) => (
+        <div className="flex items-center justify-end gap-1">
+          {canEdit && (
+            <Tooltip content="Editar proveedor">
+              <button
+                onClick={() => handleOpenEdit(sp)}
+                aria-label="Editar proveedor"
+                className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
+              >
+                <Edit2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip content="Eliminar proveedor">
+              <button
+                onClick={() => handleOpenDelete(sp)}
+                aria-label="Eliminar proveedor"
+                className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="flex-1 flex flex-col space-y-6 w-full animate-fadeIn pb-12">
@@ -258,153 +379,25 @@ export const SuppliersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Suppliers Table Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="p-4 sm:p-6 space-y-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="flex items-center justify-between gap-4">
-                <Skeleton className="h-10 w-44 rounded-xl" />
-                <Skeleton className="h-10 w-32 rounded-xl" />
-                <Skeleton className="h-10 w-24 rounded-xl" />
-                <Skeleton className="h-10 w-16 rounded-xl" />
-              </div>
-            ))}
-          </div>
-        ) : suppliers.length === 0 ? (
-          <div className="p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-              <Truck className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-                No se encontraron proveedores
-              </h3>
-              <p className="text-xs text-slate-400 max-w-sm">
-                {searchQuery || selectedStatus !== 'ALL'
-                  ? 'Prueba a cambiar los filtros o el término de búsqueda.'
-                  : 'Registra el primer proveedor o cliente de hilado para asignarlo a los lotes de producción.'}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-extrabold uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-700">
-                <tr>
-                  <th className="py-3 px-4">RUC / DOCUMENTO</th>
-                  <th className="py-3 px-4">RAZÓN SOCIAL / CLIENTE</th>
-                  <th className="py-3 px-4">CONTACTO & CORREO</th>
-                  <th className="py-3 px-4">HILADOS SUMINISTRADOS</th>
-                  <th className="py-3 px-3 text-center">LOTES</th>
-                  <th className="py-3 px-4 text-center">ESTADO</th>
-                  {hasActionPermissions && <th className="py-3 px-4 text-right">ACCIONES</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-medium">
-                {suppliers.map((supplier, idx) => (
-                  <tr
-                    key={supplier.id}
-                    className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${idx % 2 === 0 ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/40 dark:bg-slate-900/40'
-                      }`}
-                  >
-                    {/* Document */}
-                    <td className="py-3 px-4">
-                      <span className="font-mono font-extrabold text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900">
-                        {supplier.document}
-                      </span>
-                    </td>
-
-                    {/* Name & Address */}
-                    <td className="py-3 px-4">
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">
-                          {supplier.name}
-                        </p>
-                        {supplier.address && (
-                          <p className="text-[11px] text-slate-400 flex items-center gap-1">
-                            <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span className="truncate max-w-[12rem] sm:max-w-xs">{supplier.address}</span>
-                          </p>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Contact */}
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
-                      <div className="space-y-1">
-                        {supplier.phone && (
-                          <p className="flex items-center gap-1.5 font-mono text-xs">
-                            <Phone className="w-3 h-3 text-slate-400" />
-                            <span>{supplier.phone}</span>
-                          </p>
-                        )}
-                        {supplier.email && (
-                          <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                            <Mail className="w-3 h-3 text-slate-400" />
-                            <span className="truncate max-w-[180px]">{supplier.email}</span>
-                          </p>
-                        )}
-                        {!supplier.phone && !supplier.email && <span className="text-slate-400">-</span>}
-                      </div>
-                    </td>
-
-                    {/* Yarn Types */}
-                    <td className="py-3 px-4">
-                      {supplier.yarnTypes && (Array.isArray(supplier.yarnTypes) ? supplier.yarnTypes.length > 0 : String(supplier.yarnTypes).trim()) ? (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
-                          <Layers className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                          <span className="font-semibold">
-                            {Array.isArray(supplier.yarnTypes) ? supplier.yarnTypes.join(', ') : supplier.yarnTypes}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 italic text-[11px]">No especificado</span>
-                      )}
-                    </td>
-
-                    {/* Batches Count */}
-                    <td className="py-3 px-3 text-center font-mono font-bold text-xs text-slate-700 dark:text-slate-300">
-                      {supplier._count?.productionBatches || 0}
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-3 px-4 text-center">{getStatusBadge(supplier.status)}</td>
-
-                    {/* Actions */}
-                    {hasActionPermissions && (
-                      <td className="py-3 px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          {canEdit && (
-                            <Tooltip content="Editar proveedor">
-                              <button
-                                onClick={() => handleOpenEdit(supplier)}
-                                className="p-2.5 sm:p-1.5 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-500/10 transition-colors cursor-pointer"
-                              >
-                                <Edit2 className="w-4 h-4" />
-                              </button>
-                            </Tooltip>
-                          )}
-                          {canDelete && (
-                            <Tooltip content="Eliminar proveedor">
-                              <button
-                                onClick={() => handleOpenDelete(supplier)}
-                                className="p-2.5 sm:p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </Tooltip>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      {/* 4. Suppliers Table */}
+      <DataTable<Supplier>
+        data={suppliers}
+        rowKey={(sp) => sp.id}
+        columns={supplierColumns}
+        loading={isLoading}
+        resultsLabel={{ singular: 'proveedor', plural: 'proveedores' }}
+        emptyState={
+          <TableEmptyState
+            icon={<Truck className="w-8 h-8" />}
+            title="No se encontraron proveedores"
+            description={
+              searchQuery || selectedStatus !== 'ALL'
+                ? 'Prueba a cambiar los filtros o el término de búsqueda.'
+                : 'Registra el primer proveedor o cliente de hilado para asignarlo a los lotes de producción.'
+            }
+          />
+        }
+      />
 
       {/* Modals */}
       <SupplierModal

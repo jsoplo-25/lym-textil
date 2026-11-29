@@ -24,15 +24,15 @@ interface WeaverDashboardViewProps {
 const getRollStatusBadge = (status?: string) => {
   switch (status) {
     case 'DELIVERED':
-      return <Badge variant="emerald" size="sm">Entregado</Badge>;
+      return <Badge variant="success" size="sm">Entregado</Badge>;
     case 'READY_FOR_PICKUP':
-      return <Badge variant="blue" size="sm">Listo para recojo</Badge>;
+      return <Badge variant="info" size="sm">Listo para recojo</Badge>;
     case 'READY_FOR_APPROVAL':
-      return <Badge variant="amber" size="sm">Esperando visto bueno</Badge>;
+      return <Badge variant="warning" size="sm">Esperando visto bueno</Badge>;
     case 'IN_PREPARATION':
-      return <Badge variant="purple" size="sm">En preparación</Badge>;
+      return <Badge variant="neutral" size="sm">En preparación</Badge>;
     default:
-      return <Badge variant="slate" size="sm">Registrado</Badge>;
+      return <Badge variant="neutral" size="sm">Registrado</Badge>;
   }
 };
 
@@ -53,9 +53,6 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.activeBatches ?? 0}
           subtitle="Órdenes activas para registrar tejido"
           icon={<Factory className="w-6 h-6" />}
-          iconBg="bg-primary-500/15"
-          iconColor="text-primary-600 dark:text-primary-400"
-          badge={{ text: 'Activos', variant: 'emerald' }}
           isLoading={isLoading}
         />
 
@@ -64,12 +61,6 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.rollsByStatus.readyForApproval ?? 0}
           subtitle="Rollos enviados a aprobación"
           icon={<Clock className="w-6 h-6" />}
-          iconBg="bg-accent-500/15"
-          iconColor="text-accent-600 dark:text-accent-400"
-          badge={{
-            text: `${stats?.rollsByStatus.readyForApproval ?? 0} por revisar`,
-            variant: 'amber',
-          }}
           isLoading={isLoading}
         />
 
@@ -78,9 +69,6 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.rollsByStatus.readyForPickup ?? 0}
           subtitle="Aprobados para entrega al proveedor"
           icon={<PackageCheck className="w-6 h-6" />}
-          iconBg="bg-blue-500/15"
-          iconColor="text-blue-600 dark:text-blue-400"
-          badge={{ text: 'Listos para recojo', variant: 'blue' }}
           isLoading={isLoading}
         />
 
@@ -89,9 +77,6 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
           value={isLoading ? '-' : `${stats?.totalWeightKg.toLocaleString()} kg`}
           subtitle={`${stats?.totalRolls ?? 0} rollos registrados`}
           icon={<Layers className="w-6 h-6" />}
-          iconBg="bg-purple-500/15"
-          iconColor="text-purple-600 dark:text-purple-400"
-          badge={{ text: 'Planta', variant: 'purple' }}
           isLoading={isLoading}
         />
       </div>
@@ -189,7 +174,7 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                  <Layers className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                   <span>Últimos Rollos Registrados</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -253,7 +238,7 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
 
             <div className="space-y-3 relative before:absolute before:inset-0 before:left-3 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
               <div className="flex items-start gap-3 relative">
-                <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs">
+                <div className="w-6 h-6 rounded-full bg-info-500 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs">
                   1
                 </div>
                 <div>
@@ -267,7 +252,7 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
               </div>
 
               <div className="flex items-start gap-3 relative">
-                <div className="w-6 h-6 rounded-full bg-accent-500 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs">
+                <div className="w-6 h-6 rounded-full bg-warning-500 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs">
                   2
                 </div>
                 <div>
@@ -296,7 +281,7 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
               </div>
 
               <div className="flex items-start gap-3 relative">
-                <div className="w-6 h-6 rounded-full bg-purple-500 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs">
+                <div className="w-6 h-6 rounded-full bg-slate-500 text-white flex items-center justify-center text-xs font-semibold shrink-0 shadow-xs">
                   4
                 </div>
                 <div>
@@ -315,10 +300,10 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
           <Card variant="solid" padding="md" className="rounded-xl shadow-none">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-semibold text-slate-900 dark:text-white text-sm flex items-center gap-2">
-                <Cog className="w-4 h-4 text-purple-500" />
+                <Cog className="w-4 h-4 text-slate-500" />
                 <span>Máquinas de Tejeduría</span>
               </h3>
-              <Badge variant="purple" size="sm">
+              <Badge variant="neutral" size="sm">
                 {stats?.machines.total ?? 0} máquinas
               </Badge>
             </div>
@@ -332,11 +317,11 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
                   Operativas
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-accent-500/10 border border-accent-500/20">
-                <span className="text-lg font-semibold text-accent-600 dark:text-accent-400 font-mono block">
+              <div className="p-3 rounded-xl bg-warning-500/10 border border-warning-500/20">
+                <span className="text-lg font-semibold text-warning-600 dark:text-warning-400 font-mono block">
                   {stats?.machines.maintenance ?? 0}
                 </span>
-                <span className="text-[10px] font-bold text-accent-700 dark:text-accent-300 uppercase">
+                <span className="text-[10px] font-bold text-warning-700 dark:text-warning-300 uppercase">
                   Mantenimiento
                 </span>
               </div>

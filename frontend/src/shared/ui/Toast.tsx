@@ -9,10 +9,10 @@ import type { AlertVariant } from './Alert';
 const TOAST_DURATION_MS = 3500;
 
 const VARIANT_STYLES: Record<AlertVariant, { container: string; Icon: React.ElementType }> = {
-  success: { container: 'bg-primary-600', Icon: CheckCircle2 },
-  error: { container: 'bg-red-600', Icon: AlertCircle },
-  warning: { container: 'bg-accent-500', Icon: AlertTriangle },
-  info: { container: 'bg-slate-800', Icon: Info },
+  success: { container: 'bg-success-600', Icon: CheckCircle2 },
+  error: { container: 'bg-error-600', Icon: AlertCircle },
+  warning: { container: 'bg-warning-500', Icon: AlertTriangle },
+  info: { container: 'bg-info-600', Icon: Info },
 };
 
 /**

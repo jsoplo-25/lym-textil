@@ -70,7 +70,7 @@ export const DashboardPage: React.FC = () => {
 
       {/* 2. Error Banner si ocurre fallo en API */}
       {error && (
-        <Card variant="subtle" padding="md" className="text-sm text-red-600 dark:text-red-400 font-medium">
+        <Card variant="subtle" padding="md" className="text-sm text-error-600 dark:text-error-400 font-medium">
           {error}
         </Card>
       )}

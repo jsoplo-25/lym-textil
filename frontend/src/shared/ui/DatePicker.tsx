@@ -216,7 +216,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           'w-full bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm rounded-xl px-3.5 py-2.5 transition-all duration-200 flex items-center justify-between outline-none cursor-pointer select-none shadow-xs',
           isOpen && 'ring-2 ring-primary-500/20 border-primary-500 dark:border-primary-500',
           disabled && 'opacity-60 cursor-not-allowed bg-slate-100 dark:bg-slate-800',
-          error && 'border-red-500 focus:border-red-500 text-red-900 dark:text-red-200'
+          error && 'border-error-500 focus:border-error-500 text-error-900 dark:text-error-200'
         )}
       >
         <div className="flex items-center gap-2.5 truncate">
@@ -248,7 +248,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-500 dark:text-red-400 font-medium pl-1">{error}</p>}
+      {error && <p className="text-xs text-error-500 dark:text-error-400 font-medium pl-1">{error}</p>}
 
       {/* Floating Calendar Popover */}
       {isOpen && (

@@ -1,7 +1,5 @@
 export type MachineStatus = 'OPERATIVE' | 'MAINTENANCE' | 'OUT_OF_SERVICE';
 
-export type MachineType = 'Tejido';
-
 export interface Machine {
   id: string;
   code: string;

@@ -1,4 +1,4 @@
-export interface RoleBreakdown {
+interface RoleBreakdown {
   code: string;
   name: string;
   count: number;

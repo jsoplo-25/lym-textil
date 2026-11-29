@@ -1,14 +1,14 @@
 import { axiosInstance } from '../../../shared/api/axiosInstance';
 import type { UserProfile } from '../../../entities/session/sessionTypes';
 
-export interface UpdateProfileDTO {
+interface UpdateProfileDTO {
   firstName: string;
   lastName: string;
   email: string;
   avatarUrl?: string;
 }
 
-export interface ChangePasswordDTO {
+interface ChangePasswordDTO {
   currentPassword: string;
   newPassword: string;
 }

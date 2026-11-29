@@ -256,7 +256,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-              RUC <span className="text-rose-500">*</span>
+              RUC <span className="text-error-500">*</span>
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -271,13 +271,13 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
                 placeholder="Ej. 20601234567"
                 className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-bold transition-all font-mono ${
                   fieldErrors.document
-                    ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500'
+                    ? 'border-error-500 text-error-900 dark:text-error-200 focus:outline-none focus:ring-2 focus:ring-error-500/20 focus:border-error-500'
                     : 'border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
                 }`}
               />
             </div>
             {fieldErrors.document ? (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.document}</span>
               </p>
@@ -288,7 +288,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-              Razón Social / Nombre <span className="text-rose-500">*</span>
+              Razón Social / Nombre <span className="text-error-500">*</span>
             </label>
             <input
               type="text"
@@ -298,12 +298,12 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               placeholder="Ej. INLOTEX S.A.C., SANDRO TEXTIL"
               className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-semibold transition-all ${
                 fieldErrors.name
-                  ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500'
+                  ? 'border-error-500 text-error-900 dark:text-error-200 focus:outline-none focus:ring-2 focus:ring-error-500/20 focus:border-error-500'
                   : 'border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
               }`}
             />
             {fieldErrors.name && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.name}</span>
               </p>
@@ -325,11 +325,11 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               onChange={(e) => handlePhoneChange(e.target.value)}
               placeholder="Ej. 987 654 321"
               className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all font-mono ${
-                fieldErrors.phone ? 'border-rose-500 text-rose-900 dark:text-rose-200' : 'border-slate-200 dark:border-slate-800'
+                fieldErrors.phone ? 'border-error-500 text-error-900 dark:text-error-200' : 'border-slate-200 dark:border-slate-800'
               }`}
             />
             {fieldErrors.phone && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.phone}</span>
               </p>
@@ -348,11 +348,11 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               onChange={(e) => handleEmailChange(e.target.value)}
               placeholder="contacto@inlotex.com"
               className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all ${
-                fieldErrors.email ? 'border-rose-500 text-rose-900 dark:text-rose-200' : 'border-slate-200 dark:border-slate-800'
+                fieldErrors.email ? 'border-error-500 text-error-900 dark:text-error-200' : 'border-slate-200 dark:border-slate-800'
               }`}
             />
             {fieldErrors.email && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.email}</span>
               </p>

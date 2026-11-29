@@ -6,8 +6,6 @@ import {
   Filter,
   Edit2,
   Trash2,
-  CheckCircle2,
-  XCircle,
 } from 'lucide-react';
 import { usersService } from '../services/users.service';
 import type { ManagedUser, CreateUserDTO, UpdateUserDTO } from '../types/users.types';
@@ -18,20 +16,10 @@ import { DeleteUserConfirmModal } from '../components/DeleteUserConfirmModal';
 import { Avatar } from '../../../shared/ui/Avatar';
 import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { Tooltip } from '../../../shared/ui/Tooltip';
-import { Skeleton } from '../../../shared/ui/Skeleton';
 import { PageHeader } from '../../../shared/ui/PageHeader';
 import { Badge } from '../../../shared/ui/Badge';
 import { Button } from '../../../shared/ui/Button';
-import {
-  TableContainer,
-  Table,
-  TableHead,
-  Th,
-  TableBody,
-  Tr,
-  Td,
-  TableEmptyRow,
-} from '../../../shared/ui/Table';
+import { DataTable, type DataTableColumn } from '../../../shared/ui/Table';
 import { useToast } from '../../../shared/hooks/useToast';
 import { getRoleDisplayName, hasPermission } from '../../../shared/lib/roles';
 import { useDispatch, useSelector } from 'react-redux';
@@ -164,9 +152,140 @@ export const UsersPage: React.FC = () => {
   const getRoleBadge = (user: ManagedUser) => {
     const descriptiveName = user.roleName || getRoleDisplayName(user.role, rolesList);
     return (
-      <Badge variant={user.role === 'ADMINISTRADOR' ? 'emerald' : 'slate'}>{descriptiveName}</Badge>
+      <Badge variant={user.role === 'ADMINISTRADOR' ? 'primary' : 'neutral'}>{descriptiveName}</Badge>
     );
   };
+
+  const userColumns: DataTableColumn<ManagedUser>[] = [
+    {
+      key: 'user',
+      header: 'Colaborador',
+      sortable: true,
+      sortValue: (u) => `${u.firstName} ${u.lastName}`,
+      cell: (user) => (
+        <div className="flex items-center gap-3 min-w-[14rem]">
+          <Avatar firstName={user.firstName} lastName={user.lastName} size="md" />
+          <div>
+            <p className="font-bold text-slate-900 dark:text-white text-sm">
+              {user.firstName} {user.lastName}
+            </p>
+            <p className="text-slate-400 text-xs">{user.email}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'documentType',
+      header: 'Tipo Doc.',
+      sortable: true,
+      sortValue: (u) => u.documentType || 'DNI',
+      cell: (user) => (
+        <span className="font-bold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          {user.documentType || 'DNI'}
+        </span>
+      ),
+    },
+    {
+      key: 'documentNumber',
+      header: 'N° Documento',
+      sortable: true,
+      sortValue: (u) => u.documentNumber,
+      cell: (user) => (
+        <span className="font-mono font-semibold text-xs text-slate-800 dark:text-slate-200">
+          {user.documentNumber || '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'jobTitle',
+      header: 'Cargo / Contacto',
+      sortable: true,
+      sortValue: (u) => u.jobTitle,
+      cell: (user) => (
+        <div>
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+            {user.jobTitle || 'Sin cargo definido'}
+          </p>
+          {user.phone && (
+            <p className="text-[11px] text-slate-400 font-mono mt-0.5">📞 {user.phone}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Rol en Planta',
+      sortable: true,
+      sortValue: (u) => u.roleName || getRoleDisplayName(u.role, rolesList),
+      cell: (user) => getRoleBadge(user),
+    },
+    {
+      key: 'status',
+      header: 'Estado',
+      sortable: true,
+      sortValue: (u) => u.status,
+      cell: (user) =>
+        user.status === 'INACTIVE' ? (
+          <Badge variant="error" dot>
+            Inactivo
+          </Badge>
+        ) : user.status === 'SUSPENDED' ? (
+          <Badge variant="warning" dot>
+            Suspendido
+          </Badge>
+        ) : (
+          <Badge variant="success" dot>
+            Activo
+          </Badge>
+        ),
+    },
+    {
+      key: 'createdAt',
+      header: 'Registro',
+      sortable: true,
+      sortValue: (u) => (u.createdAt ? new Date(u.createdAt) : null),
+      className: 'text-slate-400 font-mono text-xs',
+      cell: (user) =>
+        user.createdAt ? new Date(user.createdAt).toLocaleDateString('es-ES') : 'Reciente',
+    },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      align: 'right',
+      stopRowClick: true,
+      cell: (user) => (
+        <div className="flex items-center justify-end gap-2">
+          {canEdit && (
+            <Tooltip content="Editar usuario">
+              <button
+                onClick={() => handleOpenEdit(user)}
+                aria-label="Editar usuario"
+                className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
+              >
+                <Edit2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Tooltip content="Eliminar usuario">
+              <button
+                onClick={() => handleOpenDelete(user)}
+                aria-label="Eliminar usuario"
+                className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </Tooltip>
+          )}
+          {!hasActionPermissions && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400">
+              Solo lectura
+            </span>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   // Metrics
   const totalUsers = users.length;
@@ -245,175 +364,14 @@ export const UsersPage: React.FC = () => {
       </div>
 
       {/* Users Data Table */}
-      <TableContainer>
-        <Table>
-          <TableHead>
-            <Th>Tipo Doc.</Th>
-            <Th>N° Documento</Th>
-            <Th>Colaborador</Th>
-            <Th>Cargo / Contacto</Th>
-            <Th>Rol en Planta</Th>
-            <Th>Estado</Th>
-            <Th>Registro</Th>
-            <Th align="right">Acciones</Th>
-          </TableHead>
-          <TableBody>
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <Tr key={i}>
-                  <Td>
-                    <Skeleton className="h-5 w-12 rounded-md" />
-                  </Td>
-                  <Td>
-                    <Skeleton className="h-5 w-20 rounded-md" />
-                  </Td>
-                  <Td>
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="w-10 h-10 rounded-full shrink-0" />
-                      <div className="space-y-2">
-                        <Skeleton className="h-3.5 w-32" />
-                        <Skeleton className="h-3 w-40" />
-                      </div>
-                    </div>
-                  </Td>
-                  <Td>
-                    <Skeleton className="h-3.5 w-24" />
-                  </Td>
-                  <Td>
-                    <Skeleton className="h-5 w-24 rounded-full" />
-                  </Td>
-                  <Td>
-                    <Skeleton className="h-3.5 w-16" />
-                  </Td>
-                  <Td>
-                    <Skeleton className="h-3.5 w-20" />
-                  </Td>
-                  <Td>
-                    <div className="flex items-center justify-end gap-2">
-                      <Skeleton className="w-8 h-8 rounded-xl" />
-                      <Skeleton className="w-8 h-8 rounded-xl" />
-                    </div>
-                  </Td>
-                </Tr>
-              ))
-            ) : users.length === 0 ? (
-              <TableEmptyRow colSpan={8}>
-                No se encontraron usuarios con los filtros seleccionados.
-              </TableEmptyRow>
-            ) : (
-              users.map((user) => (
-                <Tr key={user.id}>
-                  {/* Tipo de Documento */}
-                  <Td>
-                    <span className="font-bold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                      {user.documentType || 'DNI'}
-                    </span>
-                  </Td>
-
-                  {/* N° Documento */}
-                  <Td>
-                    <span className="font-mono font-semibold text-xs text-slate-800 dark:text-slate-200">
-                      {user.documentNumber || '-'}
-                    </span>
-                  </Td>
-
-                  {/* User Identity */}
-                  <Td>
-                    <div className="flex items-center gap-3">
-                      <Avatar
-                        firstName={user.firstName}
-                        lastName={user.lastName}
-                        size="md"
-                      />
-                      <div>
-                        <p className="font-bold text-slate-900 dark:text-white text-sm">
-                          {user.firstName} {user.lastName}
-                        </p>
-                        <p className="text-slate-400 text-xs">{user.email}</p>
-                      </div>
-                    </div>
-                  </Td>
-
-                  {/* Cargo & Phone */}
-                  <Td>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        {user.jobTitle || 'Sin cargo definido'}
-                      </p>
-                      {user.phone && (
-                        <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                          📞 {user.phone}
-                        </p>
-                      )}
-                    </div>
-                  </Td>
-
-                  {/* Role */}
-                  <Td>{getRoleBadge(user)}</Td>
-
-                  {/* Status */}
-                  <Td>
-                    {user.status === 'INACTIVE' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-red-500 font-medium">
-                        <XCircle className="w-4 h-4" />
-                        <span>Inactivo</span>
-                      </span>
-                    ) : user.status === 'SUSPENDED' ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-accent-500 font-medium">
-                        <XCircle className="w-4 h-4" />
-                        <span>Suspendido</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs text-primary-600 dark:text-primary-400 font-medium">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Activo</span>
-                      </span>
-                    )}
-                  </Td>
-
-                  {/* Registered Date */}
-                  <Td className="text-slate-400 font-mono text-xs">
-                    {user.createdAt ? new Date(user.createdAt).toLocaleDateString('es-ES') : 'Reciente'}
-                  </Td>
-
-                  {/* Action Buttons */}
-                  <Td align="right">
-                    <div className="flex items-center justify-end gap-2">
-                      {canEdit && (
-                        <Tooltip content="Editar usuario">
-                          <button
-                            onClick={() => handleOpenEdit(user)}
-                            aria-label="Editar usuario"
-                            className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                        </Tooltip>
-                      )}
-                      {canDelete && (
-                        <Tooltip content="Eliminar usuario">
-                          <button
-                            onClick={() => handleOpenDelete(user)}
-                            aria-label="Eliminar usuario"
-                            className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </Tooltip>
-                      )}
-                      {!hasActionPermissions && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400">
-                          Solo lectura
-                        </span>
-                      )}
-                    </div>
-                  </Td>
-                </Tr>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <DataTable<ManagedUser>
+        data={users}
+        rowKey={(u) => u.id}
+        columns={userColumns}
+        loading={isLoading}
+        resultsLabel={{ singular: 'usuario', plural: 'usuarios' }}
+        emptyState="No se encontraron usuarios con los filtros seleccionados."
+      />
 
       {/* Create / Edit Modal */}
       <UserModal
