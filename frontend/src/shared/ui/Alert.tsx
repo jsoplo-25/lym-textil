@@ -12,23 +12,23 @@ interface AlertVariantConfig {
 
 const VARIANTS: Record<AlertVariant, AlertVariantConfig> = {
   success: {
-    container: 'bg-primary-500/10 border-primary-500/20 text-primary-700 dark:text-primary-300',
-    icon: 'text-primary-500',
+    container: 'bg-success-500/10 border-success-500/20 text-success-700 dark:text-success-300',
+    icon: 'text-success-500',
     Icon: CheckCircle2,
   },
   error: {
-    container: 'bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-300',
-    icon: 'text-red-500',
+    container: 'bg-error-500/10 border-error-500/20 text-error-700 dark:text-error-300',
+    icon: 'text-error-500',
     Icon: AlertCircle,
   },
   warning: {
-    container: 'bg-accent-500/10 border-accent-500/20 text-accent-700 dark:text-accent-300',
-    icon: 'text-accent-500',
+    container: 'bg-warning-500/10 border-warning-500/20 text-warning-700 dark:text-warning-300',
+    icon: 'text-warning-500',
     Icon: AlertTriangle,
   },
   info: {
-    container: 'bg-slate-500/10 border-slate-500/20 text-slate-700 dark:text-slate-300',
-    icon: 'text-slate-500',
+    container: 'bg-info-500/10 border-info-500/20 text-info-700 dark:text-info-300',
+    icon: 'text-info-500',
     Icon: Info,
   },
 };

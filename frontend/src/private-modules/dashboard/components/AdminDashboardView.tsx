@@ -48,15 +48,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     <div className="space-y-6">
       {/* 1. Alerta prioritaria si hay rollos por aprobar */}
       {pendingApprovals.length > 0 && (
-        <div className="p-4 rounded-xl bg-accent-500/10 border border-accent-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="p-4 rounded-xl bg-warning-500/10 border border-warning-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-accent-500/20 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-warning-500/20 text-warning-600 dark:text-warning-400 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <p className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                 <span>Rollos esperando visto bueno</span>
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-accent-500 text-white">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-warning-500 text-white">
                   {pendingApprovals.length}
                 </span>
               </p>
@@ -67,7 +67,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
           <NavLink
             to="/production"
-            className="px-4 py-2 rounded-full bg-accent-600 hover:bg-accent-500 text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 shrink-0"
+            className="px-4 py-2 rounded-full bg-warning-600 hover:bg-warning-500 text-white text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 shrink-0"
           >
             <span>Ver en Producción</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -82,9 +82,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           value={isLoading ? '-' : `${stats?.totalWeightKg.toLocaleString()} kg`}
           subtitle={isLoading ? undefined : `${stats?.totalRolls ?? 0} rollos fabricados en total`}
           icon={<Layers className="w-6 h-6" />}
-          iconBg="bg-primary-500/15"
-          iconColor="text-primary-600 dark:text-primary-400"
-          badge={{ text: 'Acumulado', variant: 'emerald' }}
           isLoading={isLoading}
         />
 
@@ -93,9 +90,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           value={isLoading ? '-' : stats?.activeBatches ?? 0}
           subtitle={isLoading ? undefined : `${stats?.completedBatches ?? 0} lotes completados`}
           icon={<Factory className="w-6 h-6" />}
-          iconBg="bg-blue-500/15"
-          iconColor="text-blue-600 dark:text-blue-400"
-          badge={{ text: 'Activos', variant: 'blue' }}
           isLoading={isLoading}
         />
 
@@ -108,12 +102,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               : `${stats?.machines.operational ?? 0} operativas • ${stats?.machines.maintenance ?? 0} en mantenimiento`
           }
           icon={<Cog className="w-6 h-6" />}
-          iconBg="bg-purple-500/15"
-          iconColor="text-purple-600 dark:text-purple-400"
-          badge={{
-            text: `${stats?.machines.total ?? 0} Máquinas`,
-            variant: stats?.machines.maintenance ? 'amber' : 'purple',
-          }}
           isLoading={isLoading}
         />
 
@@ -126,9 +114,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               : `${system?.totalRoles ?? 0} roles configurados (${system?.systemRoles ?? 0} nativos)`
           }
           icon={<Users className="w-6 h-6" />}
-          iconBg="bg-slate-900/10 dark:bg-white/10"
-          iconColor="text-slate-700 dark:text-slate-200"
-          badge={{ text: 'Seguridad', variant: 'slate' }}
           isLoading={isLoading}
         />
       </div>
@@ -230,7 +215,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <Cog className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                  <Cog className="w-5 h-5 text-slate-600 dark:text-slate-400" />
                   <span>Salud de Maquinarias de Tejeduría</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -255,20 +240,20 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-accent-500/10 border border-accent-500/20 text-center">
-                <span className="text-xl font-semibold text-accent-600 dark:text-accent-400 font-mono block">
+              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-warning-500/10 border border-warning-500/20 text-center">
+                <span className="text-xl font-semibold text-warning-600 dark:text-warning-400 font-mono block">
                   {stats?.machines.maintenance ?? 0}
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-accent-700 dark:text-accent-300 uppercase break-words">
+                <span className="text-[10px] sm:text-[11px] font-bold text-warning-700 dark:text-warning-300 uppercase break-words">
                   Mantenimiento
                 </span>
               </div>
 
-              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-rose-500/10 border border-rose-500/20 text-center">
-                <span className="text-xl font-semibold text-rose-600 dark:text-rose-400 font-mono block">
+              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-error-500/10 border border-error-500/20 text-center">
+                <span className="text-xl font-semibold text-error-600 dark:text-error-400 font-mono block">
                   {stats?.machines.inactive ?? 0}
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase break-words">
+                <span className="text-[10px] sm:text-[11px] font-bold text-error-700 dark:text-error-300 uppercase break-words">
                   Inactivas
                 </span>
               </div>
@@ -283,7 +268,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-accent-500" />
+                  <CheckCircle2 className="w-5 h-5 text-warning-500" />
                   <span>Aprobaciones Pendientes</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -291,7 +276,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </p>
               </div>
               {pendingApprovals.length > 0 && (
-                <Badge variant="amber" size="sm">
+                <Badge variant="warning" size="sm">
                   {pendingApprovals.length} pendientes
                 </Badge>
               )}
@@ -318,11 +303,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 {pendingApprovals.map((roll) => (
                   <div
                     key={roll.rollId}
-                    className="p-3 rounded-lg bg-accent-50/50 dark:bg-accent-950/20 border border-accent-200/60 dark:border-accent-900/40 flex items-center justify-between gap-3"
+                    className="p-3 rounded-lg bg-warning-50/50 dark:bg-warning-950/20 border border-warning-200/60 dark:border-warning-900/40 flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono text-xs font-semibold text-accent-700 dark:text-accent-300">
+                        <span className="font-mono text-xs font-semibold text-warning-700 dark:text-warning-300">
                           Rollo #{roll.rollNumber}
                         </span>
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">

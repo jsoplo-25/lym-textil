@@ -22,9 +22,9 @@ export const setLastActivity = (time = Date.now()): void => {
 };
 
 // Configuración de tiempos de sesión
-export const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos de inactividad
-export const WARNING_TIMEOUT_MS = 2 * 60 * 1000;    // 2 minutos de gracia en modal
-export const TOTAL_SESSION_TIMEOUT_MS = INACTIVITY_TIMEOUT_MS + WARNING_TIMEOUT_MS;
+const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutos de inactividad
+const WARNING_TIMEOUT_MS = 2 * 60 * 1000;    // 2 minutos de gracia en modal
+const TOTAL_SESSION_TIMEOUT_MS = INACTIVITY_TIMEOUT_MS + WARNING_TIMEOUT_MS;
 
 export const getInactivityTimeoutMs = (): number => {
   return INACTIVITY_TIMEOUT_MS;

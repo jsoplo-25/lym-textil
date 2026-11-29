@@ -60,26 +60,26 @@ const getStatusBadge = (status?: RollStatus) => {
     case 'IN_PREPARATION':
       return {
         label: 'En Preparación / Tejido',
-        bg: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
-        dot: 'bg-amber-500',
+        bg: 'bg-warning-500/10 text-warning-700 dark:text-warning-300 border-warning-500/20',
+        dot: 'bg-warning-500',
       };
     case 'READY_FOR_APPROVAL':
       return {
         label: 'Por Aprobar (Visto Bueno)',
-        bg: 'bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/30',
-        dot: 'bg-amber-500 animate-ping',
+        bg: 'bg-warning-500/15 text-warning-800 dark:text-warning-200 border-warning-500/30',
+        dot: 'bg-warning-500 animate-ping',
       };
     case 'READY_FOR_PICKUP':
       return {
         label: 'Listo para Recojo',
-        bg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
-        dot: 'bg-emerald-500',
+        bg: 'bg-success-500/10 text-success-700 dark:text-success-300 border-success-500/20',
+        dot: 'bg-success-500',
       };
     case 'DELIVERED':
       return {
         label: 'Entregado',
-        bg: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
-        dot: 'bg-purple-500',
+        bg: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20',
+        dot: 'bg-slate-500',
       };
     default:
       return {
@@ -183,11 +183,11 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                 #{roll.rollNumber}
               </span>
             </div>
-            <div className="p-3 rounded-2xl bg-emerald-500/5 dark:bg-emerald-950/20 border border-emerald-500/20">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-1">
+            <div className="p-3 rounded-2xl bg-success-500/5 dark:bg-success-950/20 border border-success-500/20">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-success-600 dark:text-success-400 block mb-1">
                 Peso Balanza
               </span>
-              <span className="text-base font-extrabold font-mono text-emerald-700 dark:text-emerald-300">
+              <span className="text-base font-extrabold font-mono text-success-700 dark:text-success-300">
                 {roll.weight && Number(roll.weight) > 0 ? `${Number(roll.weight).toFixed(2)} Kg` : 'Pendiente'}
               </span>
             </div>
@@ -219,7 +219,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
             <div className="relative border-l-2 border-slate-200 dark:border-slate-800 ml-4 pl-6 space-y-6">
               {/* Etapa 1: Inicio de Producción */}
               <div className="relative group">
-                <div className="absolute -left-[33px] top-0 w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center ring-4 ring-white dark:ring-slate-900 shadow-xs">
+                <div className="absolute -left-[33px] top-0 w-6 h-6 rounded-full bg-info-500 text-white flex items-center justify-center ring-4 ring-white dark:ring-slate-900 shadow-xs">
                   <Play className="w-3 h-3 fill-current" />
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-2">
@@ -227,7 +227,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                     <span className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       1. Inicio de Producción y Tejido
                     </span>
-                    <span className="text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800/60 flex items-center gap-1">
+                    <span className="text-[11px] font-mono font-bold text-info-600 dark:text-info-400 bg-info-50 dark:bg-info-950/40 px-2.5 py-1 rounded-lg border border-info-200 dark:border-info-800/60 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       {formatLocalDate(roll.startDate)} • {roll.startTime || formatTimeOnly(roll.createdAt)}
                     </span>
@@ -249,7 +249,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
               <div className="relative group">
                 <div
                   className={`absolute -left-[33px] top-0 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900 shadow-xs ${
-                    isFinished ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    isFinished ? 'bg-success-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   <Scale className="w-3 h-3" />
@@ -257,7 +257,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                 <div
                   className={`p-4 rounded-2xl border space-y-2 ${
                     isFinished
-                      ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/60'
+                      ? 'bg-success-50/50 dark:bg-success-950/20 border-success-200/80 dark:border-success-800/60'
                       : 'bg-slate-50/60 dark:bg-slate-800/20 border-dashed border-slate-200 dark:border-slate-800'
                   }`}
                 >
@@ -267,11 +267,11 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                     </span>
                     {isFinished ? (
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 flex items-center gap-1">
+                        <span className="text-[11px] font-mono font-bold text-success-700 dark:text-success-300 bg-success-100 dark:bg-success-950/60 px-2.5 py-1 rounded-lg border border-success-300 dark:border-success-700 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {formatLocalDate(roll.endDate)} • {roll.endTime || formatTimeOnly(roll.updatedAt)}
                         </span>
-                        <span className="text-[11px] font-mono font-extrabold text-white bg-emerald-600 px-2 py-0.5 rounded-lg shadow-xs">
+                        <span className="text-[11px] font-mono font-extrabold text-white bg-success-600 px-2 py-0.5 rounded-lg shadow-xs">
                           {Number(roll.weight).toFixed(2)} Kg
                         </span>
                       </div>
@@ -305,9 +305,9 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                 <div
                   className={`absolute -left-[33px] top-0 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900 shadow-xs ${
                     isApproved
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-success-500 text-white'
                       : roll.status === 'READY_FOR_APPROVAL'
-                      ? 'bg-amber-500 text-white'
+                      ? 'bg-warning-500 text-white'
                       : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -319,12 +319,12 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                       3. Visto Bueno / Aprobación
                     </span>
                     {isApproved ? (
-                      <span className="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700 flex items-center gap-1">
+                      <span className="text-[11px] font-mono font-bold text-success-700 dark:text-success-300 bg-success-100 dark:bg-success-950/60 px-2.5 py-1 rounded-lg border border-success-300 dark:border-success-700 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         {approvalLog ? formatDateTime(approvalLog.createdAt) : formatDateTime(roll.updatedAt)}
                       </span>
                     ) : roll.status === 'READY_FOR_APPROVAL' ? (
-                      <span className="text-[11px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg border border-amber-300 dark:border-amber-700 flex items-center gap-1">
+                      <span className="text-[11px] font-mono font-bold text-warning-700 dark:text-warning-300 bg-warning-100 dark:bg-warning-950/60 px-2.5 py-1 rounded-lg border border-warning-300 dark:border-warning-700 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         En espera desde {formatTimeOnly(roll.updatedAt)}
                       </span>
@@ -353,7 +353,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                 <div
                   className={`absolute -left-[33px] top-0 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900 shadow-xs ${
                     isReady
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-info-600 text-white'
                       : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -365,7 +365,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                       4. Listo para Recojo
                     </span>
                     {isReady ? (
-                      <span className="text-[11px] font-mono font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-950/60 px-2.5 py-1 rounded-lg border border-blue-300 dark:border-blue-700 flex items-center gap-1">
+                      <span className="text-[11px] font-mono font-bold text-info-700 dark:text-info-300 bg-info-100 dark:bg-info-950/60 px-2.5 py-1 rounded-lg border border-info-300 dark:border-info-700 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         {approvalLog ? formatDateTime(approvalLog.createdAt) : formatDateTime(roll.updatedAt)}
                       </span>
@@ -388,7 +388,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                 <div
                   className={`absolute -left-[33px] top-0 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-slate-900 shadow-xs ${
                     isDelivered
-                      ? 'bg-purple-600 text-white'
+                      ? 'bg-slate-600 text-white'
                       : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
@@ -400,7 +400,7 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
                       5. Entrega / Despacho Final
                     </span>
                     {isDelivered ? (
-                      <span className="text-[11px] font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/60 px-2.5 py-1 rounded-lg border border-purple-300 dark:border-purple-700 flex items-center gap-1">
+                      <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-950/60 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         {deliveryLog ? formatDateTime(deliveryLog.createdAt) : formatDateTime(roll.updatedAt)}
                       </span>
@@ -460,12 +460,12 @@ export const RollStatusLogsModal: React.FC<RollStatusLogsModalProps> = ({
 
           {/* Observaciones registradas */}
           {roll.observations && (
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <div className="p-4 rounded-2xl bg-warning-500/10 border border-warning-500/20 space-y-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-warning-700 dark:text-warning-300 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
                 Observaciones Registradas
               </span>
-              <p className="text-xs text-amber-900 dark:text-amber-200">
+              <p className="text-xs text-warning-900 dark:text-warning-200">
                 {roll.observations}
               </p>
             </div>

@@ -375,14 +375,14 @@ export const UserModal: React.FC<UserModalProps> = ({
                 }
                 className={`w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white text-xs font-mono font-semibold focus:outline-none transition-all ${
                   fieldErrors.documentNumber
-                    ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:ring-2 focus:ring-rose-500/20'
+                    ? 'border-error-500 text-error-900 dark:text-error-200 focus:ring-2 focus:ring-error-500/20'
                     : 'border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500'
                 }`}
               />
               <CreditCard className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
             </div>
             {fieldErrors.documentNumber && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.documentNumber}</span>
               </p>
@@ -413,14 +413,14 @@ export const UserModal: React.FC<UserModalProps> = ({
                 placeholder="Ej. Carlos"
                 className={`w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white text-xs focus:outline-none transition-all ${
                   fieldErrors.firstName
-                    ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:ring-2 focus:ring-rose-500/20'
+                    ? 'border-error-500 text-error-900 dark:text-error-200 focus:ring-2 focus:ring-error-500/20'
                     : 'border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500'
                 }`}
               />
               <User className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
             </div>
             {fieldErrors.firstName && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.firstName}</span>
               </p>
@@ -447,12 +447,12 @@ export const UserModal: React.FC<UserModalProps> = ({
               placeholder="Ej. Gomez"
               className={`w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white text-xs focus:outline-none transition-all ${
                 fieldErrors.lastName
-                  ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:ring-2 focus:ring-rose-500/20'
+                  ? 'border-error-500 text-error-900 dark:text-error-200 focus:ring-2 focus:ring-error-500/20'
                   : 'border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500'
               }`}
             />
             {fieldErrors.lastName && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.lastName}</span>
               </p>
@@ -483,14 +483,14 @@ export const UserModal: React.FC<UserModalProps> = ({
                 placeholder="correo@textil-lym.com"
                 className={`w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white text-xs focus:outline-none transition-all ${
                   fieldErrors.email
-                    ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:ring-2 focus:ring-rose-500/20'
+                    ? 'border-error-500 text-error-900 dark:text-error-200 focus:ring-2 focus:ring-error-500/20'
                     : 'border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500'
                 }`}
               />
               <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
             </div>
             {fieldErrors.email && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.email}</span>
               </p>
@@ -537,7 +537,7 @@ export const UserModal: React.FC<UserModalProps> = ({
                 placeholder="Mínimo 6 caracteres"
                 className={`w-full pl-9 pr-10 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border text-slate-900 dark:text-white text-xs focus:outline-none transition-all ${
                   fieldErrors.password
-                    ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:ring-2 focus:ring-rose-500/20'
+                    ? 'border-error-500 text-error-900 dark:text-error-200 focus:ring-2 focus:ring-error-500/20'
                     : 'border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary-500'
                 }`}
               />
@@ -551,7 +551,7 @@ export const UserModal: React.FC<UserModalProps> = ({
               </button>
             </div>
             {fieldErrors.password && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.password}</span>
               </p>
@@ -573,7 +573,7 @@ export const UserModal: React.FC<UserModalProps> = ({
               leftIcon={<Shield className="w-4 h-4 text-slate-400" />}
             />
             {fieldErrors.role && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.role}</span>
               </p>

@@ -223,12 +223,12 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
           ? 'Modifica los kilos de balanza y datos de término del rollo'
           : 'Registra el peso de balanza y datos de término para enviar el rollo a visto bueno.'
       }
-      icon={<Scale className="w-6 h-6 text-emerald-500" />}
+      icon={<Scale className="w-6 h-6 text-success-500" />}
       size="lg"
     >
       <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-error-50 dark:bg-error-950/30 border border-error-200 dark:border-error-800 text-xs font-semibold text-error-700 dark:text-error-400 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -241,7 +241,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
               <Clock className="w-3.5 h-3.5" />
               DATOS DE INICIO (PROTEGIDOS)
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[10px] font-black uppercase">
+            <span className="px-2 py-0.5 rounded-md bg-warning-100 dark:bg-warning-950/40 text-warning-800 dark:text-warning-300 text-[10px] font-black uppercase">
               🟡 En Proceso / Tejiendo
             </span>
           </div>
@@ -291,7 +291,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
               placeholder="Seleccionar operario..."
             />
             {fieldErrors.endOperator && (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.endOperator}</span>
               </p>
@@ -315,7 +315,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
               placeholder="Fecha..."
             />
             {fieldErrors.endDate && (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.endDate}</span>
               </p>
@@ -339,7 +339,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
               placeholder="HH:MM"
             />
             {fieldErrors.endTime && (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.endTime}</span>
               </p>
@@ -353,7 +353,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
             <div
               className={`p-3.5 rounded-2xl border text-xs transition-all ${
                 isOverBatchLimit
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800'
+                  ? 'bg-error-50 dark:bg-error-950/40 border-error-300 dark:border-error-800'
                   : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800'
               }`}
             >
@@ -374,8 +374,8 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
                 <span
                   className={`font-mono font-black text-xs px-2.5 py-0.5 rounded-lg ${
                     isOverBatchLimit
-                      ? 'bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-100 ring-2 ring-rose-400'
-                      : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60'
+                      ? 'bg-error-200 dark:bg-error-900 text-error-800 dark:text-error-100 ring-2 ring-error-400'
+                      : 'bg-success-100 dark:bg-success-950/60 text-success-800 dark:text-success-300 border border-success-300 dark:border-success-700/60'
                   }`}
                 >
                   Máx. {maxAllowedKg.toFixed(2)} Kg
@@ -384,8 +384,8 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
 
               {/* Alerta visible si se excede */}
               {isOverBatchLimit && (
-                <div className="mt-2.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <div className="mt-2.5 p-2.5 rounded-xl bg-error-500/10 border border-error-500/20 text-error-700 dark:text-error-300 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-error-600" />
                   <div className="space-y-0.5">
                     <p className="font-bold">¡Restricción de kilaje superada!</p>
                     <p className="text-[11px]">
@@ -397,7 +397,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
 
               {/* Progreso proyectado en tiempo real */}
               {!isOverBatchLimit && !isNaN(inputWeightNum) && inputWeightNum > 0 && (
-                <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-success-700 dark:text-success-400">
                   <span>Proyección con este rollo: <strong>{projectedTotalKg.toFixed(2)} Kg</strong> ({projectedPercent.toFixed(1)}%)</span>
                   <span>Faltarían: <strong>{remainingAfterInputKg?.toFixed(2)} Kg</strong></span>
                 </div>
@@ -408,16 +408,16 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
           <div
             className={`p-4 rounded-2xl border-2 space-y-2 transition-all ${
               fieldErrors.weight || isOverBatchLimit
-                ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-400 dark:border-rose-700'
-                : 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-500/40'
+                ? 'bg-error-50/60 dark:bg-error-950/20 border-error-400 dark:border-error-700'
+                : 'bg-success-50/60 dark:bg-success-950/20 border-success-500/40'
             }`}
           >
-            <label className="block text-xs font-black text-emerald-900 dark:text-emerald-200 uppercase tracking-wider flex items-center justify-between">
+            <label className="block text-xs font-black text-success-900 dark:text-success-200 uppercase tracking-wider flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Scale className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <Scale className="w-4 h-4 text-success-600 dark:text-success-400" />
                 Peso de Balanza (Kilos) *
               </span>
-              <span className="text-[11px] font-normal text-emerald-700 dark:text-emerald-300">
+              <span className="text-[11px] font-normal text-success-700 dark:text-success-300">
                 {targetBatchKg !== null && maxAllowedKg !== null
                   ? `Máx. permitido: ${maxAllowedKg.toFixed(2)} Kg`
                   : 'Obligatorio para finalizar'}
@@ -444,26 +444,26 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
                 placeholder="0.00"
                 className={`w-full pl-4 pr-16 py-3 bg-white dark:bg-slate-900 border-2 rounded-xl text-xl font-mono font-black placeholder-slate-300 dark:placeholder-slate-600 focus:outline-hidden shadow-sm transition-all ${
                   fieldErrors.weight || isOverBatchLimit
-                    ? 'border-rose-500 text-rose-700 dark:text-rose-300 focus:ring-4 focus:ring-rose-500/20 focus:border-rose-500'
-                    : 'border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500'
+                    ? 'border-error-500 text-error-700 dark:text-error-300 focus:ring-4 focus:ring-error-500/20 focus:border-error-500'
+                    : 'border-success-300 dark:border-success-700 text-success-700 dark:text-success-300 focus:ring-4 focus:ring-success-500/20 focus:border-success-500'
                 }`}
               />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-black font-mono text-emerald-600 dark:text-emerald-400">
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-black font-mono text-success-600 dark:text-success-400">
                 Kg
               </span>
             </div>
             {fieldErrors.weight ? (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1">
+              <p className="text-[11px] text-error-600 dark:text-error-400 font-semibold flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.weight}</span>
               </p>
             ) : isOverBatchLimit && maxAllowedKg !== null ? (
-              <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1">
+              <p className="text-[11px] text-error-600 dark:text-error-400 font-semibold flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>Solo se aceptan hasta {maxAllowedKg.toFixed(2)} Kg para completar el 100% del lote.</span>
               </p>
             ) : (
-              <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
+              <p className="text-[11px] text-success-700/80 dark:text-success-400/80">
                 Digita los kilos netos exactos pesados en la balanza de planta.
               </p>
             )}
@@ -525,17 +525,17 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
           <button
             type="submit"
             disabled={isLoading}
-            className="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 rounded-full bg-success-600 hover:bg-success-500 active:bg-success-700 text-white text-xs font-bold shadow-md shadow-success-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>
               {isLoading
                 ? 'Guardando...'
                 : isEditingFinish
-                ? 'Guardar Peso y Término'
+                ? 'Guardar'
                 : canApprove && autoApprove
                 ? 'Finalizar y Aprobar Rollo'
-                : 'Finalizar y Enviar a Visto Bueno'}
+                : 'Guardar'}
             </span>
           </button>
         </div>

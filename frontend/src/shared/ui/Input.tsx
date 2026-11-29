@@ -81,7 +81,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               'w-full bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 text-sm rounded-xl px-4 py-2.5 transition-all duration-200 outline-none focus:ring-2 focus:ring-slate-900/10 dark:focus:ring-white/10 focus:border-slate-900 dark:focus:border-slate-300 shadow-sm placeholder:text-slate-400 dark:placeholder:text-slate-500',
               leftIcon && 'pl-10',
               hasRightContent && 'pr-10',
-              error && 'border-red-500 focus:ring-red-500/20 focus:border-red-500 text-red-900 dark:text-red-200',
+              error && 'border-error-500 focus:ring-error-500/20 focus:border-error-500 text-error-900 dark:text-error-200',
               className
             )}
             {...props}
@@ -95,7 +95,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error && (
-          <p className="text-xs text-red-500 dark:text-red-400 font-medium pl-1">
+          <p className="text-xs text-error-500 dark:text-error-400 font-medium pl-1">
             {error}
           </p>
         )}

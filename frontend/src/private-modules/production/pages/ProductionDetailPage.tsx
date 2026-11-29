@@ -57,7 +57,7 @@ import { TimePicker } from '../../../shared/ui/TimePicker';
 import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { Button } from '../../../shared/ui/Button';
 import { ConfirmModal } from '../../../shared/ui/ConfirmModal';
-import { Table, TableBody, TableContainer, TableHead, Td, Th, Tr } from '../../../shared/ui/Table';
+import { DataTable, TableEmptyState, type DataTableColumn } from '../../../shared/ui/Table';
 
 const SKELETON_TABLE_COLUMNS = 11;
 const SKELETON_TABLE_ROWS = 6;
@@ -476,7 +476,7 @@ export const ProductionDetailPage: React.FC = () => {
   if (!batch) {
     return (
       <div className="p-12 text-center flex flex-col items-center justify-center space-y-4">
-        <AlertCircle className="w-12 h-12 text-rose-500" />
+        <AlertCircle className="w-12 h-12 text-error-500" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">Lote de producción no encontrado</h2>
         <button
           onClick={() => navigate('/production')}
@@ -836,18 +836,241 @@ export const ProductionDetailPage: React.FC = () => {
   const getRollStatusSelectClass = (status?: RollStatus) => {
     switch (status) {
       case 'READY_FOR_APPROVAL':
-        return '!bg-accent-100/90 dark:!bg-accent-950/60 !border-accent-400 dark:!border-accent-600 !text-accent-800 dark:!text-accent-300 font-extrabold';
+        return '!bg-warning-100/90 dark:!bg-warning-950/60 !border-warning-400 dark:!border-warning-600 !text-warning-800 dark:!text-warning-300 font-extrabold';
       case 'READY_FOR_PICKUP':
-        return '!bg-primary-50/90 dark:!bg-primary-950/50 !border-primary-300 dark:!border-primary-700 !text-primary-700 dark:!text-primary-300';
+        return '!bg-success-50/90 dark:!bg-success-950/50 !border-success-300 dark:!border-success-700 !text-success-700 dark:!text-success-300';
       case 'DELIVERED':
-        return '!bg-purple-50/90 dark:!bg-purple-950/50 !border-purple-300 dark:!border-purple-700 !text-purple-700 dark:!text-purple-300';
+        return '!bg-slate-50/90 dark:!bg-slate-950/50 !border-slate-300 dark:!border-slate-700 !text-slate-700 dark:!text-slate-300';
       case 'IN_PREPARATION':
-        return '!bg-blue-50/90 dark:!bg-blue-950/50 !border-blue-300 dark:!border-blue-700 !text-blue-700 dark:!text-blue-300';
+        return '!bg-info-50/90 dark:!bg-info-950/50 !border-info-300 dark:!border-info-700 !text-info-700 dark:!text-info-300';
       case 'REGISTERED':
       default:
         return '!bg-slate-50 dark:!bg-slate-800/90 !border-slate-300 dark:!border-slate-700 !text-slate-700 dark:!text-slate-300';
     }
   };
+
+  const rollColumns: DataTableColumn<ProductionRoll>[] = [
+    {
+      key: 'rollNumber',
+      header: 'Rollo',
+      sortable: true,
+      sortValue: (r) => r.rollNumber,
+      cell: (roll) => (
+        <span className="font-mono font-extrabold text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs">
+          {roll.rollNumber}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Estado',
+      sortable: true,
+      sortValue: (r) => r.status,
+      className: 'min-w-[220px]',
+      cell: (roll) => (
+        <div className="flex items-center gap-2">
+          <Tooltip content={getRollSelectTooltip(roll)}>
+            <div className="w-40 sm:w-44 relative">
+              <Select
+                options={getRollAvailableOptions(roll)}
+                value={roll.status || 'REGISTERED'}
+                onChange={(val) => handleUpdateRollStatus(roll, val as RollStatus)}
+                disabled={isRollSelectDisabled(roll) || updatingRollId === roll.id}
+                className={`!py-1.5 !px-3 !text-xs !rounded-xl font-bold shadow-xs ${getRollStatusSelectClass(
+                  roll.status
+                )} ${updatingRollId === roll.id ? 'opacity-60' : ''}`}
+              />
+              {updatingRollId === roll.id && (
+                <div className="absolute right-8 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary-600 dark:text-primary-400" />
+                </div>
+              )}
+            </div>
+          </Tooltip>
+          {canApprove && roll.status === 'READY_FOR_APPROVAL' && (
+            <Tooltip content="Aprobar rollo y pasar a Listo para recojo">
+              <button
+                type="button"
+                disabled={approvingRollId === roll.id}
+                onClick={() => handleApproveRollDirectly(roll)}
+                className="px-2.5 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-[11px] shadow-sm shadow-primary-600/30 transition-all cursor-pointer flex items-center gap-1 shrink-0 animate-pulse hover:animate-none disabled:opacity-50"
+              >
+                {approvingRollId === roll.id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
+                <span>{approvingRollId === roll.id ? 'Aprobando...' : 'Aprobar'}</span>
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'startOperator',
+      header: 'Operario Inicio',
+      sortable: true,
+      sortValue: (r) => r.startOperator,
+      className: 'font-bold text-slate-800 dark:text-slate-200',
+      cell: (roll) => roll.startOperator || '-',
+    },
+    {
+      key: 'startDate',
+      header: 'Fecha Inicio',
+      sortable: true,
+      sortValue: (r) => r.startDate,
+      className: 'text-slate-700 dark:text-slate-300',
+      cell: (roll) => (
+        <div className="flex items-center gap-1.5 font-mono">
+          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span>{formatLocalDate(roll.startDate)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'startTime',
+      header: 'H. Inicio',
+      className: 'font-mono text-slate-600 dark:text-slate-400',
+      cell: (roll) => roll.startTime || '-',
+    },
+    {
+      key: 'endOperator',
+      header: 'Operario Término',
+      sortable: true,
+      sortValue: (r) => r.endOperator,
+      className: 'font-bold text-slate-800 dark:text-slate-200',
+      cell: (roll) => roll.endOperator || '-',
+    },
+    {
+      key: 'endDate',
+      header: 'Fecha Término',
+      sortable: true,
+      sortValue: (r) => r.endDate,
+      className: 'text-slate-700 dark:text-slate-300',
+      cell: (roll) =>
+        roll.endDate ? (
+          <div className="flex items-center gap-1.5 font-mono">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>{formatLocalDate(roll.endDate)}</span>
+          </div>
+        ) : (
+          <span className="text-slate-400 font-normal italic">-</span>
+        ),
+    },
+    {
+      key: 'endTime',
+      header: 'H. Término',
+      className: 'font-mono text-slate-600 dark:text-slate-400',
+      cell: (roll) => roll.endTime || '-',
+    },
+    {
+      key: 'weight',
+      header: 'Peso (Kg)',
+      align: 'right',
+      sortable: true,
+      sortValue: (r) => (r.weight !== null && r.weight !== undefined ? Number(r.weight) : null),
+      className: 'font-mono font-bold text-slate-900 dark:text-white',
+      cell: (roll) =>
+        roll.weight !== null && roll.weight !== undefined && Number(roll.weight) > 0 ? (
+          <span>{Number(roll.weight).toFixed(2)} Kg</span>
+        ) : (
+          <span className="text-slate-400 font-normal italic">-</span>
+        ),
+    },
+    {
+      key: 'observations',
+      header: 'Observaciones',
+      wrap: true,
+      className: 'text-slate-600 dark:text-slate-300',
+      cell: (roll) =>
+        roll.observations ? (
+          <span
+            className={
+              roll.observations.toLowerCase().includes('despacho')
+                ? 'px-2 py-0.5 rounded-md bg-warning-400/20 text-warning-800 dark:text-warning-300 font-bold text-[11px]'
+                : 'text-slate-700 dark:text-slate-300'
+            }
+          >
+            {roll.observations}
+          </span>
+        ) : (
+          <span className="text-slate-400 italic text-[11px]">-</span>
+        ),
+    },
+    {
+      key: 'actions',
+      header: 'Acciones',
+      align: 'right',
+      hideOnPrint: true,
+      cell: (roll) => (
+        <div className="flex items-center justify-end gap-1">
+          {/* Bitácora del Rollo - Siempre visible para consultar su historial */}
+          <Tooltip content={`Bitácora e historial del rollo #${roll.rollNumber}`}>
+            <button
+              type="button"
+              onClick={() => setSelectedRollForLog(roll)}
+              className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+            </button>
+          </Tooltip>
+
+          {/* Para Administrador y Asistente Administrativo las acciones siguen apareciendo siempre.
+              Solo para el tejedor (!isAdminOrAssistant) no se verán si el rollo está en 'Listo para recojo' o 'Entregado' (solo verá la bitácora) */}
+          {(isAdminOrAssistant || (roll.status !== 'READY_FOR_PICKUP' && roll.status !== 'DELIVERED')) && (
+            <>
+              {canEdit && (
+                <Tooltip
+                  content={
+                    isPaused
+                      ? 'Lote pausado'
+                      : roll.weight && roll.weight > 0
+                      ? 'Editar peso y término (Balanza)'
+                      : 'Pesar rollo y registrar término'
+                  }
+                >
+                  <button
+                    disabled={isPaused}
+                    onClick={() => setFinishingRoll(roll)}
+                    className="p-2 rounded-xl text-success-600 hover:text-white hover:bg-success-600 dark:text-success-400 dark:hover:text-white dark:hover:bg-success-600 transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Scale className="w-3.5 h-3.5" />
+                  </button>
+                </Tooltip>
+              )}
+              {canEdit && (
+                <Tooltip content={isPaused ? 'Lote pausado' : 'Editar datos de inicio (N°, tejedor, hora)'}>
+                  <button
+                    disabled={isPaused}
+                    onClick={() => handleOpenEditRoll(roll)}
+                    className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                </Tooltip>
+              )}
+              {canDelete && (
+                <Tooltip content={isPaused ? 'Lote pausado: no se pueden eliminar rollos' : 'Eliminar rollo'}>
+                  <button
+                    onClick={() => setRollToDelete(roll)}
+                    disabled={isPaused || deletingRollId === roll.id}
+                    className="p-2 rounded-xl text-slate-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    {deletingRollId === roll.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-error-500" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </Tooltip>
+              )}
+            </>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6 pb-12">
@@ -860,9 +1083,9 @@ export const ProductionDetailPage: React.FC = () => {
 
       {/* Banner de Lote Pausado */}
       {isPaused && (
-        <div className="p-4 rounded-2xl bg-accent-500/10 border-2 border-accent-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-accent-800 dark:text-accent-300 shadow-sm print:hidden">
+        <div className="p-4 rounded-2xl bg-warning-500/10 border-2 border-warning-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-warning-800 dark:text-warning-300 shadow-sm print:hidden">
           <div className="flex items-start gap-3">
-            <span className="w-10 h-10 rounded-xl bg-accent-500/20 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-xl bg-warning-500/20 text-warning-600 dark:text-warning-400 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" />
             </span>
             <div>
@@ -870,7 +1093,7 @@ export const ProductionDetailPage: React.FC = () => {
                 LOTE PAUSADO — Producción y registro de rollos temporalmente detenidos
               </p>
               {latestPauseLog?.notes && (
-                <p className="text-xs text-accent-700 dark:text-accent-400/90 mt-0.5">
+                <p className="text-xs text-warning-700 dark:text-warning-400/90 mt-0.5">
                   <span className="font-semibold">Motivo:</span> {latestPauseLog.notes}
                   {latestPauseLog.changedByUser && (
                     <span className="opacity-80"> • Pausado por: {latestPauseLog.changedByUser.firstName} {latestPauseLog.changedByUser.lastName}</span>
@@ -883,9 +1106,9 @@ export const ProductionDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsLogModalOpen(true)}
-              className="px-3 py-1.5 rounded-lg bg-white/90 dark:bg-slate-900/90 text-accent-900 dark:text-accent-200 text-xs font-bold border border-accent-500/30 hover:bg-white dark:hover:bg-slate-900 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+              className="px-3 py-1.5 rounded-lg bg-white/90 dark:bg-slate-900/90 text-warning-900 dark:text-warning-200 text-xs font-bold border border-warning-500/30 hover:bg-white dark:hover:bg-slate-900 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
             >
-              <History className="w-3.5 h-3.5 text-accent-600 dark:text-accent-400" />
+              <History className="w-3.5 h-3.5 text-warning-600 dark:text-warning-400" />
               <span>Ver Bitácora</span>
             </button>
             {canEdit && (
@@ -893,7 +1116,7 @@ export const ProductionDetailPage: React.FC = () => {
                 type="button"
                 disabled={isUpdatingBatchStatus}
                 onClick={() => handleQuickUpdateStatus('IN_PROGRESS', 'Lote reanudado')}
-                className="px-3 py-1.5 rounded-lg bg-accent-600 hover:bg-accent-500 text-white text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-warning-600 hover:bg-warning-500 text-white text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 Reanudar Lote
               </button>
@@ -925,9 +1148,9 @@ export const ProductionDetailPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsWhatsAppModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/30 transition-colors shadow-xs cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-success-200 dark:border-success-800/60 bg-success-50/50 dark:bg-success-950/20 text-xs font-bold text-success-700 dark:text-success-300 hover:bg-success-100/80 dark:hover:bg-success-900/30 transition-colors shadow-xs cursor-pointer"
           >
-            <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <MessageSquare className="w-4 h-4 text-success-600 dark:text-success-400" />
             <span>WhatsApp</span>
           </button>
 
@@ -937,9 +1160,9 @@ export const ProductionDetailPage: React.FC = () => {
             className="flex items-center gap-2 px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isExporting ? (
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+              <Loader2 className="w-4 h-4 animate-spin text-success-600" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              <FileSpreadsheet className="w-4 h-4 text-success-600" />
             )}
             <span>{isExporting ? 'Exportando...' : 'Exportar Excel'}</span>
           </button>
@@ -1056,7 +1279,7 @@ export const ProductionDetailPage: React.FC = () => {
                   Peso Total
                 </span>
                 {targetBatchKg !== null && (
-                  <span className="text-[10px] font-extrabold font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="text-[10px] font-extrabold font-mono text-success-600 dark:text-success-400">
                     {batchProgressPercent.toFixed(1)}%
                   </span>
                 )}
@@ -1074,26 +1297,26 @@ export const ProductionDetailPage: React.FC = () => {
               {targetBatchKg !== null && (
                 <div className="mt-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${batchProgressPercent >= 100 ? 'bg-emerald-500' : 'bg-primary-500'}`}
+                    className={`h-full rounded-full transition-all ${batchProgressPercent >= 100 ? 'bg-success-500' : 'bg-primary-500'}`}
                     style={{ width: `${Math.min(100, Math.max(0, batchProgressPercent))}%` }}
                   />
                 </div>
               )}
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20">
-              <span className="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider block">
+            <div className="px-3 py-1.5 rounded-xl bg-info-500/10 border border-info-500/20">
+              <span className="text-[9px] font-bold text-info-600 dark:text-info-400 uppercase tracking-wider block">
                 Promedio
               </span>
-              <span className="text-base font-extrabold font-mono text-blue-600 dark:text-blue-400">
+              <span className="text-base font-extrabold font-mono text-info-600 dark:text-info-400">
                 {avgWeight.toFixed(2)} Kg
               </span>
             </div>
             {targetBatchKg !== null && (
-              <div className="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block">
+              <div className="px-3 py-1.5 rounded-xl bg-warning-500/10 border border-warning-500/20">
+                <span className="text-[9px] font-bold text-warning-600 dark:text-warning-400 uppercase tracking-wider block">
                   Faltan p/ 100%
                 </span>
-                <span className="text-base font-extrabold font-mono text-amber-600 dark:text-amber-400">
+                <span className="text-base font-extrabold font-mono text-warning-600 dark:text-warning-400">
                   {remainingBatchKg?.toFixed(2)} Kg
                 </span>
               </div>
@@ -1152,7 +1375,7 @@ export const ProductionDetailPage: React.FC = () => {
                   onClick={() => handleQuickUpdateStatus('REQUESTED')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                     currentBatchStatus === 'REQUESTED'
-                      ? 'bg-blue-600 text-white shadow-xs cursor-default'
+                      ? 'bg-info-600 text-white shadow-xs cursor-default'
                       : !canEdit || isUpdatingBatchStatus || totalRolls === 0 || totalRolls > 0 || currentBatchStatus === 'COMPLETED'
                       ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer'
@@ -1192,10 +1415,10 @@ export const ProductionDetailPage: React.FC = () => {
                   onClick={() => handleQuickUpdateStatus('IN_PROGRESS')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                     currentBatchStatus === 'IN_PROGRESS'
-                      ? 'bg-amber-600 text-white shadow-xs cursor-default'
+                      ? 'bg-warning-600 text-white shadow-xs cursor-default'
                       : !canEdit || isUpdatingBatchStatus || totalRolls === 0 || currentBatchStatus === 'COMPLETED'
                       ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
-                      : 'text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer'
+                      : 'text-warning-700 dark:text-warning-400 hover:bg-warning-50 dark:hover:bg-warning-950/30 cursor-pointer'
                   }`}
                 >
                   {isUpdatingBatchStatus && currentBatchStatus === 'IN_PROGRESS' ? (
@@ -1274,10 +1497,10 @@ export const ProductionDetailPage: React.FC = () => {
                   onClick={() => handleQuickUpdateStatus('COMPLETED')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                     currentBatchStatus === 'COMPLETED'
-                      ? 'bg-emerald-600 text-white shadow-xs cursor-default'
+                      ? 'bg-success-600 text-white shadow-xs cursor-default'
                       : !canEdit || isUpdatingBatchStatus || deliveredRollsCount < totalRolls || totalRolls === 0
                       ? 'text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-50'
-                      : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer'
+                      : 'text-success-700 dark:text-success-400 hover:bg-success-50 dark:hover:bg-success-950/30 cursor-pointer'
                   }`}
                 >
                   {isUpdatingBatchStatus && currentBatchStatus === 'COMPLETED' ? (
@@ -1294,8 +1517,8 @@ export const ProductionDetailPage: React.FC = () => {
 
         {/* Notes / Despacho Banner */}
         {batch.notes && (
-          <div className="p-3.5 rounded-2xl bg-accent-500/10 border border-accent-500/20 flex items-start gap-2.5 text-xs text-accent-900 dark:text-accent-200">
-            <FileText className="w-4 h-4 text-accent-600 dark:text-accent-400 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-warning-500/10 border border-warning-500/20 flex items-start gap-2.5 text-xs text-warning-900 dark:text-warning-200">
+            <FileText className="w-4 h-4 text-warning-600 dark:text-warning-400 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Despacho / Notas: </span>
               <span>{batch.notes}</span>
@@ -1322,13 +1545,13 @@ export const ProductionDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-3xl bg-blue-500/[0.07] border border-blue-500/20 flex items-center justify-between shadow-xs">
+        <div className="p-4 rounded-3xl bg-info-500/[0.07] border border-info-500/20 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/20 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-info-500/20 text-info-700 dark:text-info-300 flex items-center justify-center font-bold shadow-xs">
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase tracking-wider block">
+              <span className="text-[10px] font-bold text-info-700 dark:text-info-300 uppercase tracking-wider block">
                 En Preparación
               </span>
               <span className="text-xl font-black font-mono text-slate-900 dark:text-white">
@@ -1338,13 +1561,13 @@ export const ProductionDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="p-4 rounded-3xl bg-accent-500/[0.08] border border-accent-500/30 flex items-center justify-between shadow-xs">
+        <div className="p-4 rounded-3xl bg-warning-500/[0.08] border border-warning-500/30 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-accent-500/20 text-accent-700 dark:text-accent-300 flex items-center justify-center font-bold shadow-xs">
-              <AlertCircle className="w-5 h-5 text-accent-600 dark:text-accent-400" />
+            <div className="w-10 h-10 rounded-2xl bg-warning-500/20 text-warning-700 dark:text-warning-300 flex items-center justify-center font-bold shadow-xs">
+              <AlertCircle className="w-5 h-5 text-warning-600 dark:text-warning-400" />
             </div>
             <div>
-              <span className="text-[10px] font-bold text-accent-700 dark:text-accent-300 uppercase tracking-wider block">
+              <span className="text-[10px] font-bold text-warning-700 dark:text-warning-300 uppercase tracking-wider block">
                 Por Aprobar
               </span>
               <span className="text-xl font-black font-mono text-slate-900 dark:text-white">
@@ -1356,7 +1579,7 @@ export const ProductionDetailPage: React.FC = () => {
             </div>
           </div>
           {readyApprovalRollsCount > 0 && (
-            <span className="px-2 py-0.5 rounded-xl bg-accent-600 text-white text-[10px] font-extrabold shadow-xs animate-pulse">
+            <span className="px-2 py-0.5 rounded-xl bg-warning-600 text-white text-[10px] font-extrabold shadow-xs animate-pulse">
               ¡Revisar!
             </span>
           )}
@@ -1383,13 +1606,13 @@ export const ProductionDetailPage: React.FC = () => {
           )}
         </div>
 
-        <div className="p-4 rounded-3xl bg-purple-500/[0.07] border border-purple-500/20 flex items-center justify-between shadow-xs">
+        <div className="p-4 rounded-3xl bg-slate-500/[0.07] border border-slate-500/20 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/20 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-slate-500/20 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold shadow-xs">
               <PackageCheck className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[10px] font-bold text-purple-700 dark:text-purple-300 uppercase tracking-wider block">
+              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block">
                 Entregados
               </span>
               <span className="text-xl font-black font-mono text-slate-900 dark:text-white">
@@ -1413,12 +1636,12 @@ export const ProductionDetailPage: React.FC = () => {
               </h3>
             </div>
             {isBatchGoalReached ? (
-              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 shadow-2xs">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span className="text-[11px] font-bold text-warning-700 dark:text-warning-400 bg-warning-50 dark:bg-warning-950/40 border border-warning-300 dark:border-warning-800 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 shadow-2xs">
+                <AlertTriangle className="w-3.5 h-3.5 text-warning-600 shrink-0" />
                 Meta 100% alcanzada ({targetBatchKg?.toFixed(2)} Kg) • No se permiten más rollos
               </span>
             ) : (
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-2.5 py-0.5 rounded-lg">
+              <span className="text-[11px] font-semibold text-warning-700 dark:text-warning-400 bg-warning-50 dark:bg-warning-950/40 border border-warning-200 dark:border-warning-800/60 px-2.5 py-0.5 rounded-lg">
                 El peso se registrará con "Pesar Rollo" al terminar el tejido
               </span>
             )}
@@ -1428,7 +1651,7 @@ export const ProductionDetailPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-3 items-start">
               <div className="md:col-span-2">
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                  N° Rollo <span className="text-rose-500">*</span>
+                  N° Rollo <span className="text-error-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -1447,12 +1670,12 @@ export const ProductionDetailPage: React.FC = () => {
                   placeholder="Ej. 718"
                   className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/90 border rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white outline-hidden focus:ring-2 shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
                     quickFieldErrors.rollNumber
-                      ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:ring-rose-500/20'
+                      ? 'border-error-500 text-error-900 dark:text-error-200 focus:ring-error-500/20'
                       : 'border-slate-300 dark:border-slate-700 focus:ring-primary-500/20'
                   }`}
                 />
                 {quickFieldErrors.rollNumber && (
-                  <p className="text-[10px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-error-500 font-medium flex items-center gap-1 mt-1">
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{quickFieldErrors.rollNumber}</span>
                   </p>
@@ -1479,7 +1702,7 @@ export const ProductionDetailPage: React.FC = () => {
                   placeholder="Seleccionar operario..."
                 />
                 {quickFieldErrors.startOperator && (
-                  <p className="text-[10px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-error-500 font-medium flex items-center gap-1 mt-1">
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{quickFieldErrors.startOperator}</span>
                   </p>
@@ -1504,7 +1727,7 @@ export const ProductionDetailPage: React.FC = () => {
                   placeholder="Fecha..."
                 />
                 {quickFieldErrors.startDate && (
-                  <p className="text-[10px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-error-500 font-medium flex items-center gap-1 mt-1">
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{quickFieldErrors.startDate}</span>
                   </p>
@@ -1530,7 +1753,7 @@ export const ProductionDetailPage: React.FC = () => {
                   align="right"
                 />
                 {quickFieldErrors.startTime && (
-                  <p className="text-[10px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-error-500 font-medium flex items-center gap-1 mt-1">
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{quickFieldErrors.startTime}</span>
                   </p>
@@ -1558,18 +1781,18 @@ export const ProductionDetailPage: React.FC = () => {
 
       {/* Banner de Entrega Masiva cuando los rollos están listos para recojo */}
       {canBulkDeliver && canEdit && (
-        <div className="relative z-10 p-4 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+        <div className="relative z-10 p-4 rounded-3xl bg-success-50 dark:bg-success-950/40 border border-success-300 dark:border-success-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-success-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
               <PackageCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs font-black text-emerald-900 dark:text-emerald-200 uppercase tracking-wider">
+              <h4 className="text-xs font-black text-success-900 dark:text-success-200 uppercase tracking-wider">
                 {isAllReadyForPickup
                   ? '¡Todos los rollos están listos para recojo!'
                   : `Rollos listos para entrega (${readyRollsCount})`}
               </h4>
-              <p className="text-xs text-emerald-700/90 dark:text-emerald-300/80 mt-0.5">
+              <p className="text-xs text-success-700/90 dark:text-success-300/80 mt-0.5">
                 El proveedor puede retirar los rollos listos. Haz clic en "Entrega Masiva" para pasarlos todos a estado Entregado.
               </p>
             </div>
@@ -1578,7 +1801,7 @@ export const ProductionDetailPage: React.FC = () => {
             type="button"
             disabled={isPaused || isBulkDelivering}
             onClick={() => setIsConfirmBulkDeliverOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md shadow-emerald-600/20 cursor-pointer flex items-center justify-center gap-2 shrink-0 hover:scale-105 active:scale-95"
+            className="px-4 py-2.5 rounded-xl bg-success-600 hover:bg-success-500 text-white text-xs font-bold transition-all shadow-md shadow-success-600/20 cursor-pointer flex items-center justify-center gap-2 shrink-0 hover:scale-105 active:scale-95"
           >
             <PackageCheck className="w-4 h-4" />
             <span>Entrega Masiva ({readyRollsCount} rollos)</span>
@@ -1587,27 +1810,24 @@ export const ProductionDetailPage: React.FC = () => {
       )}
 
       {/* 4. Sábana Table (Mirror of paper document) */}
-      {rolls.length === 0 ? (
-        <div className="relative z-10 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-          <div className="p-12 text-center flex flex-col items-center justify-center space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
-              <Layers className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">
-                No hay rollos registrados en este lote
-              </h3>
-              <p className="text-xs text-slate-400 max-w-sm">
-                Utiliza la barra rápida superior o el botón "Agregar Rollo" para comenzar a cargar la sábana de producción.
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <TableContainer
-          className="relative z-10"
-          maxBodyHeight="880px"
-          footer={
+      <DataTable<ProductionRoll>
+        className="relative z-10"
+        data={rolls}
+        rowKey={(r) => r.id}
+        columns={rollColumns}
+        pagination={false}
+        maxBodyHeight="880px"
+        minWidth="1300px"
+        resultsLabel={{ singular: 'rollo', plural: 'rollos' }}
+        emptyState={
+          <TableEmptyState
+            icon={<Layers className="w-8 h-8" />}
+            title="No hay rollos registrados en este lote"
+            description='Utiliza la barra rápida superior o el botón "Agregar Rollo" para comenzar a cargar la sábana de producción.'
+          />
+        }
+        footer={
+          rolls.length > 0 ? (
             <div className="bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
               <span className="uppercase tracking-wider">Total Acumulado ({totalRolls} rollos):</span>
               <div className="flex items-center gap-3 flex-wrap">
@@ -1618,212 +1838,15 @@ export const ProductionDetailPage: React.FC = () => {
                   </span>
                 </span>
                 {targetBatchKg !== null && (
-                  <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60">
+                  <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-success-100 dark:bg-success-950/60 text-success-800 dark:text-success-300 border border-success-300 dark:border-success-700/60">
                     Meta: {targetBatchKg.toFixed(2)} Kg ({batchProgressPercent.toFixed(1)}%) • Faltan: {remainingBatchKg?.toFixed(2)} Kg
                   </span>
                 )}
               </div>
             </div>
-          }
-        >
-          <Table>
-            <TableHead>
-              <Th>Rollo</Th>
-              <Th>Estado</Th>
-              <Th>Operario Inicio</Th>
-              <Th>Fecha Inicio</Th>
-              <Th>H. Inicio</Th>
-              <Th>Operario Término</Th>
-              <Th>Fecha Término</Th>
-              <Th>H. Término</Th>
-              <Th align="right">Peso (Kg)</Th>
-              <Th>Observaciones</Th>
-              <Th align="right" className="print:hidden">
-                Acciones
-              </Th>
-            </TableHead>
-            <TableBody>
-              {rolls.map((roll) => (
-                <Tr key={roll.id}>
-                  {/* Rollo */}
-                  <Td>
-                    <span className="font-mono font-extrabold text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs">
-                      {roll.rollNumber}
-                    </span>
-                  </Td>
-
-                  {/* Estado del Rollo con componente Select */}
-                  <Td className="min-w-[220px]">
-                    <div className="flex items-center gap-2">
-                      <Tooltip content={getRollSelectTooltip(roll)}>
-                        <div className="w-40 sm:w-44 relative">
-                          <Select
-                            options={getRollAvailableOptions(roll)}
-                            value={roll.status || 'REGISTERED'}
-                            onChange={(val) => handleUpdateRollStatus(roll, val as RollStatus)}
-                            disabled={isRollSelectDisabled(roll) || updatingRollId === roll.id}
-                            className={`!py-1.5 !px-3 !text-xs !rounded-xl font-bold shadow-xs ${getRollStatusSelectClass(
-                              roll.status
-                            )} ${updatingRollId === roll.id ? 'opacity-60' : ''}`}
-                          />
-                          {updatingRollId === roll.id && (
-                            <div className="absolute right-8 top-1/2 -translate-y-1/2 pointer-events-none">
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-primary-600 dark:text-primary-400" />
-                            </div>
-                          )}
-                        </div>
-                      </Tooltip>
-                      {canApprove && roll.status === 'READY_FOR_APPROVAL' && (
-                        <Tooltip content="Aprobar rollo y pasar a Listo para recojo">
-                          <button
-                            type="button"
-                            disabled={approvingRollId === roll.id}
-                            onClick={() => handleApproveRollDirectly(roll)}
-                            className="px-2.5 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-[11px] shadow-sm shadow-primary-600/30 transition-all cursor-pointer flex items-center gap-1 shrink-0 animate-pulse hover:animate-none disabled:opacity-50"
-                          >
-                            {approvingRollId === roll.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                            )}
-                            <span>{approvingRollId === roll.id ? 'Aprobando...' : 'Aprobar'}</span>
-                          </button>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </Td>
-
-                  {/* Operario Inicio */}
-                  <Td className="font-bold text-slate-800 dark:text-slate-200">{roll.startOperator || '-'}</Td>
-
-                  {/* Fecha Inicio */}
-                  <Td className="text-slate-700 dark:text-slate-300">
-                    <div className="flex items-center gap-1.5 font-mono">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>{formatLocalDate(roll.startDate)}</span>
-                    </div>
-                  </Td>
-
-                  {/* H. Inicio */}
-                  <Td className="font-mono text-slate-600 dark:text-slate-400">{roll.startTime || '-'}</Td>
-
-                  {/* Operario Término */}
-                  <Td className="font-bold text-slate-800 dark:text-slate-200">{roll.endOperator || '-'}</Td>
-
-                  {/* Fecha Término */}
-                  <Td className="text-slate-700 dark:text-slate-300">
-                    {roll.endDate ? (
-                      <div className="flex items-center gap-1.5 font-mono">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{formatLocalDate(roll.endDate)}</span>
-                      </div>
-                    ) : (
-                      <span className="text-slate-400 font-normal italic">-</span>
-                    )}
-                  </Td>
-
-                  {/* H. Término */}
-                  <Td className="font-mono text-slate-600 dark:text-slate-400">{roll.endTime || '-'}</Td>
-
-                  {/* Peso */}
-                  <Td align="right" className="font-mono font-bold text-slate-900 dark:text-white">
-                    {roll.weight !== null && roll.weight !== undefined && Number(roll.weight) > 0 ? (
-                      <span>{Number(roll.weight).toFixed(2)} Kg</span>
-                    ) : (
-                      <span className="text-slate-400 font-normal italic">-</span>
-                    )}
-                  </Td>
-
-                  {/* Observaciones */}
-                  <Td className="text-slate-600 dark:text-slate-300">
-                    {roll.observations ? (
-                      <span
-                        className={
-                          roll.observations.toLowerCase().includes('despacho')
-                            ? 'px-2 py-0.5 rounded-md bg-accent-400/20 text-accent-800 dark:text-accent-300 font-bold text-[11px]'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }
-                      >
-                        {roll.observations}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 italic text-[11px]">-</span>
-                    )}
-                  </Td>
-
-                  {/* Acciones */}
-                  <Td align="right" className="print:hidden">
-                    <div className="flex items-center justify-end gap-1">
-                      {/* Bitácora del Rollo - Siempre visible para consultar su historial */}
-                      <Tooltip content={`Bitácora e historial del rollo #${roll.rollNumber}`}>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedRollForLog(roll)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
-                        >
-                          <History className="w-3.5 h-3.5" />
-                        </button>
-                      </Tooltip>
-
-                      {/* Para Administrador y Asistente Administrativo las acciones siguen apareciendo siempre.
-                          Solo para el tejedor (!isAdminOrAssistant) no se verán si el rollo está en 'Listo para recojo' o 'Entregado' (solo verá la bitácora) */}
-                      {(isAdminOrAssistant || (roll.status !== 'READY_FOR_PICKUP' && roll.status !== 'DELIVERED')) && (
-                        <>
-                          {canEdit && (
-                            <Tooltip
-                              content={
-                                isPaused
-                                  ? 'Lote pausado'
-                                  : roll.weight && roll.weight > 0
-                                  ? 'Editar peso y término (Balanza)'
-                                  : 'Pesar rollo y registrar término'
-                              }
-                            >
-                              <button
-                                disabled={isPaused}
-                                onClick={() => setFinishingRoll(roll)}
-                                className="p-2 rounded-xl text-emerald-600 hover:text-white hover:bg-emerald-600 dark:text-emerald-400 dark:hover:text-white dark:hover:bg-emerald-600 transition-colors cursor-pointer disabled:opacity-40"
-                              >
-                                <Scale className="w-3.5 h-3.5" />
-                              </button>
-                            </Tooltip>
-                          )}
-                          {canEdit && (
-                            <Tooltip content={isPaused ? 'Lote pausado' : 'Editar datos de inicio (N°, tejedor, hora)'}>
-                              <button
-                                disabled={isPaused}
-                                onClick={() => handleOpenEditRoll(roll)}
-                                className="p-2 rounded-xl text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                            </Tooltip>
-                          )}
-                          {canDelete && (
-                            <Tooltip content={isPaused ? 'Lote pausado: no se pueden eliminar rollos' : 'Eliminar rollo'}>
-                              <button
-                                onClick={() => setRollToDelete(roll)}
-                                disabled={isPaused || deletingRollId === roll.id}
-                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                              >
-                                {deletingRollId === roll.id ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-500" />
-                                ) : (
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                )}
-                              </button>
-                            </Tooltip>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </Td>
-                </Tr>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+          ) : undefined
+        }
+      />
 
       {/* Modals */}
       <RollModal
@@ -1914,13 +1937,13 @@ export const ProductionDetailPage: React.FC = () => {
         onClose={() => setIsConfirmBulkDeliverOpen(false)}
         onConfirm={handleConfirmBulkDeliver}
         variant="primary"
-        icon={<PackageCheck className="w-7 h-7 text-emerald-600" />}
+        icon={<PackageCheck className="w-7 h-7 text-success-600" />}
         title="¿Confirmar Entrega Masiva?"
         description={
           <div className="space-y-2 text-xs">
             <p>
               ¿Estás seguro de que deseas cambiar a estado <strong>"Entregado"</strong> todos los{' '}
-              <strong className="text-emerald-600 dark:text-emerald-400 font-mono font-bold">
+              <strong className="text-success-600 dark:text-success-400 font-mono font-bold">
                 {readyRollsCount} rollo(s)
               </strong>{' '}
               listos para recojo del lote <strong>{batch.batchNumber}</strong>?

@@ -1,19 +1,12 @@
 import React from 'react';
 import { Card } from '../../../shared/ui/Card';
 import { Skeleton } from '../../../shared/ui/Skeleton';
-import type { BadgeVariant } from '../../../shared/ui/Badge';
 
 export interface DashboardStatCardProps {
   title: string;
   value: string | number;
   subtitle?: string;
   icon: React.ReactNode;
-  iconBg?: string;
-  iconColor?: string;
-  badge?: {
-    text: string;
-    variant: BadgeVariant;
-  };
   isLoading?: boolean;
   onClick?: () => void;
 }
@@ -21,7 +14,6 @@ export interface DashboardStatCardProps {
 /**
  * Tarjeta de métrica sobria: fondo sólido, borde fino, ícono pequeño en gris
  * y el número como protagonista. Sin burbujas de color ni badges decorativos.
- * `iconBg`, `iconColor` y `badge` se mantienen por compatibilidad pero no se renderizan.
  */
 export const DashboardStatCard: React.FC<DashboardStatCardProps> = ({
   title,

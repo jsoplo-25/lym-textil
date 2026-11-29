@@ -228,14 +228,14 @@ export const RollModal: React.FC<RollModalProps> = ({
 
         {/* Notificación si ya fue pesado */}
         {hasWeightAlready && (
-          <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-2">
+          <div className="p-3 rounded-2xl bg-success-50 dark:bg-success-950/20 border border-success-200 dark:border-success-800/40 text-xs text-success-800 dark:text-success-300 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Scale className="w-4 h-4 text-emerald-600 shrink-0" />
+              <Scale className="w-4 h-4 text-success-600 shrink-0" />
               <span>
                 Este rollo ya cuenta con peso registrado de <strong>{editingRoll.weight} Kg</strong>.
               </span>
             </div>
-            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100/70 dark:bg-emerald-900/40 px-2 py-0.5 rounded-md shrink-0">
+            <span className="text-[11px] font-semibold text-success-700 dark:text-success-400 bg-success-100/70 dark:bg-success-900/40 px-2 py-0.5 rounded-md shrink-0">
               Usa el botón "Pesar Rollo" para modificar el peso
             </span>
           </div>
@@ -244,7 +244,7 @@ export const RollModal: React.FC<RollModalProps> = ({
         {/* 1. N° Rollo */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-            N° de Rollo <span className="text-rose-500">*</span>
+            N° de Rollo <span className="text-error-500">*</span>
           </label>
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -258,13 +258,13 @@ export const RollModal: React.FC<RollModalProps> = ({
               placeholder="Ej. 718"
               className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-bold transition-all font-mono ${
                 fieldErrors.rollNumber
-                  ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:outline-hidden focus:ring-2 focus:ring-rose-500/20'
+                  ? 'border-error-500 text-error-900 dark:text-error-200 focus:outline-hidden focus:ring-2 focus:ring-error-500/20'
                   : 'border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
               }`}
             />
           </div>
           {fieldErrors.rollNumber ? (
-            <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+            <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{fieldErrors.rollNumber}</span>
             </p>
@@ -299,7 +299,7 @@ export const RollModal: React.FC<RollModalProps> = ({
                 placeholder="Seleccionar operario..."
               />
               {fieldErrors.startOperator && (
-                <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{fieldErrors.startOperator}</span>
                 </p>
@@ -323,7 +323,7 @@ export const RollModal: React.FC<RollModalProps> = ({
                 placeholder="Seleccionar fecha..."
               />
               {fieldErrors.startDate && (
-                <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{fieldErrors.startDate}</span>
                 </p>
@@ -348,7 +348,7 @@ export const RollModal: React.FC<RollModalProps> = ({
                 align="right"
               />
               {fieldErrors.startTime && (
-                <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+                <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>{fieldErrors.startTime}</span>
                 </p>
@@ -359,11 +359,11 @@ export const RollModal: React.FC<RollModalProps> = ({
 
         {/* 3. Indicación sobre el peso y término */}
         {!editingRoll && (
-          <div className="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 flex items-start gap-3 shadow-xs">
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-amber-900 dark:text-amber-200">
+          <div className="p-3.5 rounded-2xl bg-warning-50/70 dark:bg-warning-950/20 border border-warning-200/70 dark:border-warning-800/40 flex items-start gap-3 shadow-xs">
+            <Clock className="w-4 h-4 text-warning-600 dark:text-warning-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-warning-900 dark:text-warning-200">
               <strong className="block font-bold">Datos de término y peso</strong>
-              <p className="text-[11px] leading-relaxed text-amber-800/90 dark:text-amber-300/90">
+              <p className="text-[11px] leading-relaxed text-warning-800/90 dark:text-warning-300/90">
                 Al iniciar el rollo se registra en <strong>"En preparación"</strong>. Cuando termine de tejerse, usa el botón <strong>"Pesar Rollo"</strong> (⚖️) para ingresar los kilos netos y la hora de fin.
               </p>
             </div>

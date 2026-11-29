@@ -167,7 +167,7 @@ export const Select: React.FC<SelectProps> = (props) => {
             isOpen
               ? 'ring-2 ring-slate-900/10 dark:ring-white/10 border-slate-900 dark:border-slate-300'
               : '',
-            error && 'border-red-500 focus:ring-red-500/20 focus:border-red-500',
+            error && 'border-error-500 focus:ring-error-500/20 focus:border-error-500',
             className
           )}
         >
@@ -233,7 +233,7 @@ export const Select: React.FC<SelectProps> = (props) => {
       </div>
 
       {error && (
-        <p className="text-xs text-red-500 dark:text-red-400 font-medium pl-1">{error}</p>
+        <p className="text-xs text-error-500 dark:text-error-400 font-medium pl-1">{error}</p>
       )}
     </div>
   );

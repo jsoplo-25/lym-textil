@@ -59,6 +59,58 @@
   --color-accent-950: #3E210C;
   --color-secondary: oklch(20.8% 0.042 265.755);
 
+  /* ── Colores de estado (semánticos) ──────────────────────────────────────
+   * Usar SOLO para comunicar estado: success (ok/terminado), warning (atención/
+   * pausado), error (fallo/baja), info (en curso/informativo). Para todo lo demás
+   * usar neutros (slate) o el color de marca (primary). */
+  --color-success-50: #F0FAF4;
+  --color-success-100: #DCF3E4;
+  --color-success-200: #B9E5C9;
+  --color-success-300: #8BD3A7;
+  --color-success-400: #4FB97A;
+  --color-success-500: #2E9E5E;
+  --color-success-600: #23804B;
+  --color-success-700: #1D663D;
+  --color-success-800: #195230;
+  --color-success-900: #154328;
+  --color-success-950: #0C2A19;
+
+  --color-warning-50: #FEF8EA;
+  --color-warning-100: #FCEFC9;
+  --color-warning-200: #F8DC94;
+  --color-warning-300: #F2C85F;
+  --color-warning-400: #EAB233;
+  --color-warning-500: #D99A12;
+  --color-warning-600: #B67A0B;
+  --color-warning-700: #8F5F0C;
+  --color-warning-800: #744D10;
+  --color-warning-900: #613F11;
+  --color-warning-950: #2F1F04;
+
+  --color-error-50: #FEF2F2;
+  --color-error-100: #FDE2E2;
+  --color-error-200: #FBC5C5;
+  --color-error-300: #F69A9A;
+  --color-error-400: #EF6B6B;
+  --color-error-500: #DC4545;
+  --color-error-600: #BE3030;
+  --color-error-700: #982727;
+  --color-error-800: #7D2424;
+  --color-error-900: #672323;
+  --color-error-950: #3A0F0F;
+
+  --color-info-50: #ECF8FC;
+  --color-info-100: #D3EFF7;
+  --color-info-200: #A7DFEE;
+  --color-info-300: #6CC9E1;
+  --color-info-400: #3DB4D3;
+  --color-info-500: #0E94B6;
+  --color-info-600: #0B7893;
+  --color-info-700: #0B6076;
+  --color-info-800: #0D4F61;
+  --color-info-900: #0E4352;
+  --color-info-950: #082A35;
+
   --color-brand-lime: #C2EF51;
   --color-brand-lime-dark: #A3D936;
   --color-brand-pill: #F1F3F9;

@@ -288,7 +288,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-              Identificador de Lote <span className="text-rose-500">*</span>
+              Identificador de Lote <span className="text-error-500">*</span>
             </label>
             <div className="relative">
               <input
@@ -298,13 +298,13 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
                 placeholder="Ej. LOTE 15 o CU-001"
                 className={`w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-bold transition-all font-mono uppercase ${
                   fieldErrors.batchNumber
-                    ? 'border-rose-500 text-rose-900 dark:text-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500'
+                    ? 'border-error-500 text-error-900 dark:text-error-200 focus:outline-none focus:ring-2 focus:ring-error-500/20 focus:border-error-500'
                     : 'border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
                 }`}
               />
             </div>
             {fieldErrors.batchNumber ? (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.batchNumber}</span>
               </p>
@@ -333,7 +333,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
               placeholder="Selecciona proveedor..."
             />
             {fieldErrors.supplierId && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.supplierId}</span>
               </p>
@@ -364,7 +364,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
             placeholder="Selecciona la máquina..."
           />
           {fieldErrors.machineId && (
-            <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+            <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{fieldErrors.machineId}</span>
             </p>
@@ -390,7 +390,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
               placeholder="Selecciona fecha..."
             />
             {fieldErrors.startDate && (
-              <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+              <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{fieldErrors.startDate}</span>
               </p>
@@ -414,7 +414,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2 flex items-center justify-between flex-wrap gap-1">
             <span className="flex items-center gap-1.5">
               <Scale className="w-3.5 h-3.5 text-slate-400" />
-              Total de kilos de tela proyectados (Kg) <span className="text-rose-500">*</span>
+              Total de kilos de tela proyectados (Kg) <span className="text-error-500">*</span>
             </span>
           </label>
           <div className="relative">
@@ -436,7 +436,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
               placeholder="Ej. 1200.50"
               className={`w-full pl-3.5 pr-12 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 transition-all ${
                 fieldErrors.totalFabricKg
-                  ? 'border-rose-500 focus:ring-rose-500/20 focus:border-rose-500'
+                  ? 'border-error-500 focus:ring-error-500/20 focus:border-error-500'
                   : 'border-slate-200 dark:border-slate-800 focus:ring-primary-500/20 focus:border-primary-500'
               }`}
             />
@@ -445,7 +445,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
             </span>
           </div>
           {fieldErrors.totalFabricKg && (
-            <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1 mt-1">
+            <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{fieldErrors.totalFabricKg}</span>
             </p>
@@ -455,7 +455,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
         {/* Campo condicional: Motivo de pausa */}
         {status === 'PAUSED' && (
           <div>
-            <label className="block text-xs font-semibold text-accent-600 dark:text-accent-400 mb-2 flex items-center gap-1.5">
+            <label className="block text-xs font-semibold text-warning-600 dark:text-warning-400 mb-2 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" />
               Motivo u Observación de la Pausa *
             </label>
@@ -465,7 +465,7 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
               value={statusNote}
               onChange={(e) => setStatusNote(e.target.value)}
               placeholder="Ej. Esperando partida de hilo azul del proveedor, calibración de agujas..."
-              className="w-full px-3.5 py-2.5 bg-accent-50/50 dark:bg-accent-950/20 border border-accent-300 dark:border-accent-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-accent-700/50 dark:placeholder-accent-400/50 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-all"
+              className="w-full px-3.5 py-2.5 bg-warning-50/50 dark:bg-warning-950/20 border border-warning-300 dark:border-warning-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-warning-700/50 dark:placeholder-warning-400/50 focus:outline-none focus:ring-2 focus:ring-warning-500/20 focus:border-warning-500 transition-all"
             />
           </div>
         )}

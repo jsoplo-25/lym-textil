@@ -287,7 +287,7 @@ export const RolesPage: React.FC = () => {
                   {canDeleteRole && role.code !== 'ADMINISTRADOR' && !role.isSystem && (
                     <button
                       onClick={() => handleOpenDelete(role)}
-                      className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      className="p-2.5 sm:p-2 rounded-xl text-slate-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-950/40 transition-colors cursor-pointer"
                       title={`Eliminar rol ${role.name}`}
                       aria-label={`Eliminar rol ${role.name}`}
                     >

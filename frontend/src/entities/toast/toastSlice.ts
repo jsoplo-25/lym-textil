@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { AlertVariant } from '../../shared/ui/Alert';
 
-export interface ToastItem {
+interface ToastItem {
   id: string;
   variant: AlertVariant;
   message: string;

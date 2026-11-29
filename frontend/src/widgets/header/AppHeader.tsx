@@ -334,11 +334,7 @@ export const AppHeader: React.FC = () => {
                 </span>
                 <Badge
                   variant={
-                    isAdmin
-                      ? 'emerald'
-                      : isAssistant
-                      ? 'blue'
-                      : 'purple'
+                    isAdmin ? 'primary' : 'neutral'
                   }
                   size="sm"
                 >
