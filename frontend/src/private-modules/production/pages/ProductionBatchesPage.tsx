@@ -43,6 +43,7 @@ import { Badge, TONE_STYLES } from '../../../shared/ui/Badge';
 import { Button } from '../../../shared/ui/Button';
 import { NotesModal } from '../../../shared/ui/NotesModal';
 import { DataTable, TableEmptyState, type DataTableColumn } from '../../../shared/ui/Table';
+import { formatDecimal, formatInteger } from '../../../shared/lib/format';
 
 const STATUS_FILTERS: SelectOption[] = [
   { value: 'ALL', label: 'Todos los estados' },
@@ -355,7 +356,7 @@ export const ProductionBatchesPage: React.FC = () => {
       sortValue: (b) => b.totalRolls || 0,
       cell: (batch) => (
         <span className="font-bold font-mono text-slate-900 dark:text-white px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-xs">
-          {batch.totalRolls || 0}
+          {formatInteger(batch.totalRolls)}
         </span>
       ),
     },
@@ -367,7 +368,7 @@ export const ProductionBatchesPage: React.FC = () => {
       cell: (batch) => (
         <div className="flex flex-col">
           <span className="font-extrabold font-mono text-primary-600 dark:text-primary-400 text-xs">
-            {(batch.totalWeight || 0).toFixed(2)} Kg
+            {formatDecimal(batch.totalWeight)} Kg
           </span>
           {Boolean(batch.totalFabricKg && batch.totalFabricKg > 0) &&
             (() => {
@@ -376,9 +377,9 @@ export const ProductionBatchesPage: React.FC = () => {
               return (
                 <div className="mt-1 min-w-[120px]">
                   <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                    <span className="text-slate-400">Meta: {batch.totalFabricKg?.toFixed(2)} Kg</span>
+                    <span className="text-slate-400">Meta: {formatDecimal(batch.totalFabricKg)} Kg</span>
                     <span className="font-extrabold text-success-600 dark:text-success-400">
-                      {pct.toFixed(1)}%
+                      {formatDecimal(pct, 1)}%
                     </span>
                   </div>
                   <div className="mt-0.5 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
@@ -492,7 +493,7 @@ export const ProductionBatchesPage: React.FC = () => {
           </div>
           <div className="mt-2">
             <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white font-mono">
-              {stats.totalBatches}
+              {formatInteger(stats.totalBatches)}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">Órdenes registradas</p>
           </div>
@@ -510,7 +511,7 @@ export const ProductionBatchesPage: React.FC = () => {
           </div>
           <div className="mt-2">
             <span className="text-2xl md:text-3xl font-extrabold text-info-600 dark:text-info-400 font-mono">
-              {stats.requestedBatches}
+              {formatInteger(stats.requestedBatches)}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">Lotes en proceso de hilado</p>
           </div>
@@ -528,7 +529,7 @@ export const ProductionBatchesPage: React.FC = () => {
           </div>
           <div className="mt-2">
             <span className="text-2xl md:text-3xl font-extrabold text-primary-600 dark:text-primary-400 font-mono">
-              {stats.completedBatches}
+              {formatInteger(stats.completedBatches)}
             </span>
             <p className="text-[11px] text-slate-400 mt-0.5">Lotes entregados por completo</p>
           </div>
@@ -546,11 +547,11 @@ export const ProductionBatchesPage: React.FC = () => {
           </div>
           <div className="mt-2">
             <span className="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white font-mono">
-              {stats.totalRollsProduced}{' '}
+              {formatInteger(stats.totalRollsProduced)}{' '}
               <span className="text-xs font-sans font-bold text-slate-500">rollos</span>
             </span>
             <p className="text-xs font-mono font-bold text-primary-600 dark:text-primary-400 mt-0.5">
-              {stats.totalWeightKg.toLocaleString()} Kg total
+              {formatDecimal(stats.totalWeightKg, 0)} Kg total
             </p>
           </div>
         </div>

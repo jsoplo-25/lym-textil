@@ -4,6 +4,7 @@ import { productionService } from '../services/production.service';
 import type { WhatsAppNotificationLogItem } from '../types/production.types';
 import { MessageSquare, CheckCircle2, AlertTriangle, Clock, Send, PhoneCall } from 'lucide-react';
 import { useToast } from '../../../shared/hooks/useToast';
+import { formatDecimal } from '../../../shared/lib/format';
 
 interface WhatsAppLogsModalProps {
   isOpen: boolean;
@@ -154,7 +155,7 @@ export const WhatsAppLogsModal: React.FC<WhatsAppLogsModalProps> = ({
                         Hito {log.percentage}%
                       </span>
                       <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {log.rollsCount} rollos ({log.readyKg.toFixed(2)} Kg)
+                        {log.rollsCount} rollos ({formatDecimal(log.readyKg)} Kg)
                       </span>
                     </div>
 
@@ -176,7 +177,7 @@ export const WhatsAppLogsModal: React.FC<WhatsAppLogsModalProps> = ({
                       )}
 
                       <span className="text-[11px] text-slate-400 font-mono">
-                        {new Date(log.createdAt).toLocaleString()}
+                        {new Date(log.createdAt).toLocaleString('es-PE')}
                       </span>
                     </div>
                   </div>

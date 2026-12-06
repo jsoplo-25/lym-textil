@@ -10,6 +10,7 @@ import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { productionService } from '../services/production.service';
 import { formatLocalDate } from '../../../shared/lib/utils';
 import { hasPermission } from '../../../shared/lib/roles';
+import { formatDecimal } from '../../../shared/lib/format';
 
 const FieldError: React.FC<{ message?: string }> = ({ message }) =>
   message ? (
@@ -149,7 +150,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
     if (!weight.trim() || isNaN(parsedWeight) || parsedWeight <= 0) {
       errors.weight = 'Ingresa el peso de balanza mayor a 0 Kg.';
     } else if (targetBatchKg !== null && maxAllowedKg !== null && parsedWeight > maxAllowedKg + 0.001) {
-      errors.weight = `Supera la meta del lote (${targetBatchKg.toFixed(2)} Kg). Máximo permitido: ${maxAllowedKg.toFixed(2)} Kg.`;
+      errors.weight = `Supera la meta del lote (${formatDecimal(targetBatchKg)} Kg). Máximo permitido: ${formatDecimal(maxAllowedKg)} Kg.`;
     }
 
     if (!endOperator.trim()) {
@@ -330,7 +331,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
             </label>
             {maxAllowedKg !== null && (
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-                Máx. {maxAllowedKg.toFixed(2)} kg
+                Máx. {formatDecimal(maxAllowedKg)} kg
               </span>
             )}
           </div>
@@ -361,7 +362,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
             <FieldError message={fieldErrors.weight} />
           ) : isOverBatchLimit && maxAllowedKg !== null ? (
             <FieldError
-              message={`Supera la meta del lote. Solo puedes ingresar hasta ${maxAllowedKg.toFixed(2)} kg para completar el 100%.`}
+              message={`Supera la meta del lote. Solo puedes ingresar hasta ${formatDecimal(maxAllowedKg)} kg para completar el 100%.`}
             />
           ) : (
             !targetBatchKg && (
@@ -391,12 +392,12 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-primary-300 dark:bg-primary-700" />
-                  Otros rollos {otherRollsWeight.toFixed(2)} kg
+                  Otros rollos {formatDecimal(otherRollsWeight)} kg
                 </span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {projectedTotalKg.toFixed(2)} / {targetBatchKg.toFixed(2)} kg · {projectedPercent.toFixed(0)}%
+                  {formatDecimal(projectedTotalKg)} / {formatDecimal(targetBatchKg)} kg · {formatDecimal(projectedPercent, 0)}%
                 </span>
-                <span>Faltan {(remainingAfterInputKg ?? 0).toFixed(2)} kg</span>
+                <span>Faltan {formatDecimal(remainingAfterInputKg)} kg</span>
               </div>
             </div>
           )}

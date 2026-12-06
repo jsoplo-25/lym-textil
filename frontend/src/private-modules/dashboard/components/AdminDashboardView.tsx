@@ -21,12 +21,15 @@ import { DashboardPanel } from './DashboardPanel';
 import { DonutChart } from './charts/DonutChart';
 import { BarChart } from './charts/BarChart';
 import { FunnelChart } from './charts/FunnelChart';
+import { PreviewList } from './PreviewList';
+import { buildChartData } from './dashboardChartData';
 import { ActiveBatchesList } from './ActiveBatchesList';
 import { Modal } from '../../../shared/ui/Modal';
 import { Badge } from '../../../shared/ui/Badge';
 import { Avatar } from '../../../shared/ui/Avatar';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 import { getRoleDisplayName } from '../../../shared/lib/roles';
+import { formatDecimal, formatInteger } from '../../../shared/lib/format';
 
 const BATCH_PREVIEW = 4;
 
@@ -54,30 +57,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       ? Math.round((stats.machines.operational / stats.machines.total) * 100)
       : 100;
 
-  const rolls = stats?.rollsByStatus;
-  const statusOrder = [
-    { key: 'registered', label: 'Registrados', color: '#94A3B8' },
-    { key: 'inPreparation', label: 'En preparación', color: '#8DBDE6' },
-    { key: 'readyForApproval', label: 'Por aprobar', color: '#EAB233' },
-    { key: 'readyForPickup', label: 'Listos recojo', color: '#3B87CB' },
-    { key: 'delivered', label: 'Entregados', color: '#214A70' },
-  ] as const;
-  const donutSegments = statusOrder.map((st) => ({
-    label: st.label,
-    color: st.color,
-    value: rolls?.[st.key] ?? 0,
-  }));
-  const rollsTotal = donutSegments.reduce((acc, seg) => acc + seg.value, 0);
-  // Embudo acumulado: cuántos rollos llegaron al menos a cada etapa
-  const funnelStages = donutSegments.map((seg, i) => ({
-    ...seg,
-    value: donutSegments.slice(i).reduce((acc, x) => acc + x.value, 0),
-  }));
-  const weightBars = (data?.recentRolls || [])
-    .filter((r) => r.weight)
-    .slice(0, 8)
-    .reverse()
-    .map((r) => ({ label: `#${r.rollNumber}`, value: Number(r.weight) }));
+  const { segments: donutSegments, total: rollsTotal, funnel: funnelStages, weightBars } = buildChartData(data);
   const machinesTotal = stats?.machines.total ?? 0;
   const machineSegments = [
     { label: 'Operativas', value: stats?.machines.operational ?? 0, cls: 'bg-primary-500' },
@@ -121,8 +101,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         <DashboardStatCard
           title="Producción Total"
           highlight
-          badge={isLoading ? undefined : `${stats?.totalRolls ?? 0} rollos`}
-          value={isLoading ? '-' : `${stats?.totalWeightKg.toLocaleString()} kg`}
+          badge={isLoading ? undefined : `${formatInteger(stats?.totalRolls)} rollos`}
+          value={isLoading ? '-' : `${formatDecimal(stats?.totalWeightKg, 0)} kg`}
           subtitle={isLoading ? undefined : 'Peso acumulado de rollos fabricados'}
           icon={<Layers className="w-6 h-6" />}
           isLoading={isLoading}
@@ -130,7 +110,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <DashboardStatCard
           title="Lotes en Proceso"
-          value={isLoading ? '-' : stats?.activeBatches ?? 0}
+          value={isLoading ? '-' : formatInteger(stats?.activeBatches)}
           subtitle={isLoading ? undefined : `${stats?.completedBatches ?? 0} lotes completados`}
           icon={<Factory className="w-6 h-6" />}
           isLoading={isLoading}
@@ -151,7 +131,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <DashboardStatCard
           title="Usuarios del Sistema"
-          value={isLoading ? '-' : system?.totalUsers ?? 0}
+          value={isLoading ? '-' : formatInteger(system?.totalUsers)}
           subtitle={
             isLoading
               ? undefined
@@ -268,8 +248,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
-                {pendingApprovals.map((roll) => (
+              <PreviewList
+                items={pendingApprovals}
+                limit={4}
+                getKey={(r) => r.rollId}
+                className="space-y-2.5"
+                title="Aprobaciones Pendientes"
+                noun="rollos"
+                modalIcon={<CheckCircle2 className="w-5 h-5" />}
+                renderItem={(roll) => (
                   <div
                     key={roll.rollId}
                     className="p-3 rounded-lg bg-warning-50/50 dark:bg-warning-950/20 border border-warning-200/60 dark:border-warning-900/40 flex items-center justify-between gap-3"
@@ -305,8 +292,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </button>
                     )}
                   </div>
-                ))}
-              </div>
+                )}
+              />
             )}
         </DashboardPanel>
 
@@ -346,8 +333,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {system && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
           <DashboardPanel title="Usuarios por Rol" icon={<ShieldCheck />} to="/roles">
-              <div className="space-y-3">
-                {system.roleBreakdown.map((role) => {
+              <PreviewList
+                items={system.roleBreakdown}
+                limit={5}
+                getKey={(r) => r.code}
+                className="space-y-3"
+                title="Usuarios por Rol"
+                noun="roles"
+                modalIcon={<ShieldCheck className="w-5 h-5" />}
+                renderItem={(role) => {
                   const percentage =
                     system.totalUsers > 0
                       ? Math.round((role.count / system.totalUsers) * 100)
@@ -368,13 +362,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </div>
                     </div>
                   );
-                })}
-              </div>
+                }}
+              />
           </DashboardPanel>
 
           <DashboardPanel title="Usuarios Recientes" to="/users">
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {system.recentUsers.map((user) => (
+              <PreviewList
+                items={system.recentUsers}
+                limit={5}
+                getKey={(u) => u.id}
+                className="divide-y divide-slate-100 dark:divide-slate-800"
+                title="Usuarios Recientes"
+                noun="usuarios"
+                renderItem={(user) => (
                   <div key={user.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                     <Avatar firstName={user.firstName} lastName={user.lastName} size="sm" />
                     <div className="flex-1 min-w-0">
@@ -391,8 +391,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       </span>
                     </div>
                   </div>
-                ))}
-              </div>
+                )}
+              />
           </DashboardPanel>
         </div>
       )}
