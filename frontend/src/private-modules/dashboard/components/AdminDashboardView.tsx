@@ -27,6 +27,7 @@ import { Badge } from '../../../shared/ui/Badge';
 import { Avatar } from '../../../shared/ui/Avatar';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 import { getRoleDisplayName } from '../../../shared/lib/roles';
+import { formatDecimal, formatInteger } from '../../../shared/lib/format';
 
 const BATCH_PREVIEW = 4;
 
@@ -121,8 +122,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         <DashboardStatCard
           title="Producción Total"
           highlight
-          badge={isLoading ? undefined : `${stats?.totalRolls ?? 0} rollos`}
-          value={isLoading ? '-' : `${stats?.totalWeightKg.toLocaleString()} kg`}
+          badge={isLoading ? undefined : `${formatInteger(stats?.totalRolls)} rollos`}
+          value={isLoading ? '-' : `${formatDecimal(stats?.totalWeightKg, 0)} kg`}
           subtitle={isLoading ? undefined : 'Peso acumulado de rollos fabricados'}
           icon={<Layers className="w-6 h-6" />}
           isLoading={isLoading}
@@ -130,7 +131,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <DashboardStatCard
           title="Lotes en Proceso"
-          value={isLoading ? '-' : stats?.activeBatches ?? 0}
+          value={isLoading ? '-' : formatInteger(stats?.activeBatches)}
           subtitle={isLoading ? undefined : `${stats?.completedBatches ?? 0} lotes completados`}
           icon={<Factory className="w-6 h-6" />}
           isLoading={isLoading}
@@ -151,7 +152,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <DashboardStatCard
           title="Usuarios del Sistema"
-          value={isLoading ? '-' : system?.totalUsers ?? 0}
+          value={isLoading ? '-' : formatInteger(system?.totalUsers)}
           subtitle={
             isLoading
               ? undefined

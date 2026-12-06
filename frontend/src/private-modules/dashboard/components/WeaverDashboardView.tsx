@@ -15,6 +15,7 @@ import { DashboardStatCard } from './DashboardStatCard';
 import { Card } from '../../../shared/ui/Card';
 import { Badge } from '../../../shared/ui/Badge';
 import { Skeleton } from '../../../shared/ui/Skeleton';
+import { formatDecimal, formatInteger } from '../../../shared/lib/format';
 
 interface WeaverDashboardViewProps {
   data: DashboardMetrics | null;
@@ -74,8 +75,8 @@ export const WeaverDashboardView: React.FC<WeaverDashboardViewProps> = ({
 
         <DashboardStatCard
           title="Producción Acumulada"
-          value={isLoading ? '-' : `${stats?.totalWeightKg.toLocaleString()} kg`}
-          subtitle={`${stats?.totalRolls ?? 0} rollos registrados`}
+          value={isLoading ? '-' : `${formatDecimal(stats?.totalWeightKg, 0)} kg`}
+          subtitle={`${formatInteger(stats?.totalRolls)} rollos registrados`}
           icon={<Layers className="w-6 h-6" />}
           isLoading={isLoading}
         />

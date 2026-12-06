@@ -12,6 +12,7 @@ import { machinesService } from '../../machines/services/machines.service';
 import { suppliersService } from '../../suppliers/services/suppliers.service';
 import { Layers, Activity, FileText, Cog, Truck, AlertTriangle, AlertCircle, Scale } from 'lucide-react';
 import { getTodayLocalDate, toDatePickerValue } from '../../../shared/lib/utils';
+import { NumberInput } from '../../../shared/ui/NumberInput';
 
 interface ProductionBatchModalProps {
   isOpen: boolean;
@@ -418,13 +419,10 @@ export const ProductionBatchModal: React.FC<ProductionBatchModalProps> = ({
             </span>
           </label>
           <div className="relative">
-            <input
-              type="number"
-              step="0.01"
-              min="0"
+            <NumberInput
               value={totalFabricKg}
-              onChange={(e) => {
-                setTotalFabricKg(e.target.value);
+              onChange={(raw) => {
+                setTotalFabricKg(raw);
                 if (fieldErrors.totalFabricKg) {
                   setFieldErrors((prev) => {
                     const copy = { ...prev };

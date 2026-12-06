@@ -58,6 +58,7 @@ import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { Button } from '../../../shared/ui/Button';
 import { ConfirmModal } from '../../../shared/ui/ConfirmModal';
 import { DataTable, TableEmptyState, type DataTableColumn } from '../../../shared/ui/Table';
+import { formatDecimal } from '../../../shared/lib/format';
 
 const SKELETON_TABLE_COLUMNS = 11;
 const SKELETON_TABLE_ROWS = 6;
@@ -314,7 +315,7 @@ export const ProductionDetailPage: React.FC = () => {
 
   const handleOpenAddRoll = () => {
     if (isBatchGoalReached) {
-      toast.warning(`El lote ya alcanzó el 100% de la meta de kilaje (${targetBatchKg?.toFixed(2)} Kg). No se pueden agregar más rollos.`);
+      toast.warning(`El lote ya alcanzó el 100% de la meta de kilaje (${formatDecimal(targetBatchKg)} Kg). No se pueden agregar más rollos.`);
       return;
     }
     setEditingRoll(null);
@@ -383,7 +384,7 @@ export const ProductionDetailPage: React.FC = () => {
     if (!id) return;
 
     if (isBatchGoalReached) {
-      toast.warning(`El lote ya alcanzó el 100% de la meta de kilaje (${targetBatchKg?.toFixed(2)} Kg). No se pueden iniciar más rollos.`);
+      toast.warning(`El lote ya alcanzó el 100% de la meta de kilaje (${formatDecimal(targetBatchKg)} Kg). No se pueden iniciar más rollos.`);
       return;
     }
 
@@ -973,7 +974,7 @@ export const ProductionDetailPage: React.FC = () => {
       className: 'font-mono font-bold text-slate-900 dark:text-white',
       cell: (roll) =>
         roll.weight !== null && roll.weight !== undefined && Number(roll.weight) > 0 ? (
-          <span>{Number(roll.weight).toFixed(2)} Kg</span>
+          <span>{formatDecimal(roll.weight)} Kg</span>
         ) : (
           <span className="text-slate-400 font-normal italic">-</span>
         ),
@@ -1185,7 +1186,7 @@ export const ProductionDetailPage: React.FC = () => {
               onClick={handleOpenAddRoll}
               title={
                 isBatchGoalReached
-                  ? `Se alcanzó el 100% de la meta del lote (${targetBatchKg?.toFixed(2)} Kg). No se pueden agregar más rollos.`
+                  ? `Se alcanzó el 100% de la meta del lote (${formatDecimal(targetBatchKg)} Kg). No se pueden agregar más rollos.`
                   : isPaused
                   ? 'El lote se encuentra pausado. Reanúdalo para añadir rollos.'
                   : undefined
@@ -1280,17 +1281,17 @@ export const ProductionDetailPage: React.FC = () => {
                 </span>
                 {targetBatchKg !== null && (
                   <span className="text-[10px] font-extrabold font-mono text-success-600 dark:text-success-400">
-                    {batchProgressPercent.toFixed(1)}%
+                    {formatDecimal(batchProgressPercent, 1)}%
                   </span>
                 )}
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-base font-extrabold font-mono text-primary-600 dark:text-primary-400">
-                  {totalWeight.toFixed(2)} Kg
+                  {formatDecimal(totalWeight)} Kg
                 </span>
                 {targetBatchKg !== null && (
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 font-medium">
-                    (Meta: {targetBatchKg.toFixed(2)} Kg)
+                    (Meta: {formatDecimal(targetBatchKg)} Kg)
                   </span>
                 )}
               </div>
@@ -1308,7 +1309,7 @@ export const ProductionDetailPage: React.FC = () => {
                 Promedio
               </span>
               <span className="text-base font-extrabold font-mono text-info-600 dark:text-info-400">
-                {avgWeight.toFixed(2)} Kg
+                {formatDecimal(avgWeight)} Kg
               </span>
             </div>
             {targetBatchKg !== null && (
@@ -1317,7 +1318,7 @@ export const ProductionDetailPage: React.FC = () => {
                   Faltan p/ 100%
                 </span>
                 <span className="text-base font-extrabold font-mono text-warning-600 dark:text-warning-400">
-                  {remainingBatchKg?.toFixed(2)} Kg
+                  {formatDecimal(remainingBatchKg)} Kg
                 </span>
               </div>
             )}
@@ -1638,7 +1639,7 @@ export const ProductionDetailPage: React.FC = () => {
             {isBatchGoalReached ? (
               <span className="text-[11px] font-bold text-warning-700 dark:text-warning-400 bg-warning-50 dark:bg-warning-950/40 border border-warning-300 dark:border-warning-800 px-2.5 py-0.5 rounded-lg flex items-center gap-1.5 shadow-2xs">
                 <AlertTriangle className="w-3.5 h-3.5 text-warning-600 shrink-0" />
-                Meta 100% alcanzada ({targetBatchKg?.toFixed(2)} Kg) • No se permiten más rollos
+                Meta 100% alcanzada ({formatDecimal(targetBatchKg)} Kg) • No se permiten más rollos
               </span>
             ) : (
               <span className="text-[11px] font-semibold text-warning-700 dark:text-warning-400 bg-warning-50 dark:bg-warning-950/40 border border-warning-200 dark:border-warning-800/60 px-2.5 py-0.5 rounded-lg">
@@ -1768,7 +1769,7 @@ export const ProductionDetailPage: React.FC = () => {
                   isLoading={isQuickAdding}
                   disabled={isPaused || isQuickAdding || isBatchGoalReached}
                   className="w-full"
-                  title={isBatchGoalReached ? `Meta de kilaje del lote completada (${targetBatchKg?.toFixed(2)} Kg)` : undefined}
+                  title={isBatchGoalReached ? `Meta de kilaje del lote completada (${formatDecimal(targetBatchKg)} Kg)` : undefined}
                 >
                   {!isQuickAdding && <Play className="w-3.5 h-3.5 fill-current" />}
                   <span>{isBatchGoalReached ? 'Meta 100% Alcanzada' : isQuickAdding ? 'Iniciando...' : 'Iniciar Rollo'}</span>
@@ -1832,14 +1833,14 @@ export const ProductionDetailPage: React.FC = () => {
               <span className="uppercase tracking-wider">Total Acumulado ({totalRolls} rollos):</span>
               <div className="flex items-center gap-3 flex-wrap">
                 <span className="font-mono text-primary-600 dark:text-primary-400 text-sm">
-                  {totalWeight.toFixed(2)} Kg
+                  {formatDecimal(totalWeight)} Kg
                   <span className="ml-3 font-sans font-medium text-slate-500 text-[11px]">
-                    Promedio por rollo: {avgWeight.toFixed(2)} Kg
+                    Promedio por rollo: {formatDecimal(avgWeight)} Kg
                   </span>
                 </span>
                 {targetBatchKg !== null && (
                   <span className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-success-100 dark:bg-success-950/60 text-success-800 dark:text-success-300 border border-success-300 dark:border-success-700/60">
-                    Meta: {targetBatchKg.toFixed(2)} Kg ({batchProgressPercent.toFixed(1)}%) • Faltan: {remainingBatchKg?.toFixed(2)} Kg
+                    Meta: {formatDecimal(targetBatchKg)} Kg ({formatDecimal(batchProgressPercent, 1)}%) • Faltan: {formatDecimal(remainingBatchKg)} Kg
                   </span>
                 )}
               </div>

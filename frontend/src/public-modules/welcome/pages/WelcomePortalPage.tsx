@@ -26,6 +26,7 @@ import { productionService } from '../../../private-modules/production/services/
 import type { BatchTrackingData, RollStatus } from '../../../private-modules/production/types/production.types';
 import { Logo } from '../../../shared/ui/Logo';
 import { formatLocalDate } from '../../../shared/lib/utils';
+import { formatDecimal } from '../../../shared/lib/format';
 
 const BATCH_STATUS_LABELS: Record<string, string> = {
   REQUESTED: 'Solicitud registrada',
@@ -424,7 +425,7 @@ export const WelcomePortalPage: React.FC = () => {
                     <div className="min-w-0">
                       <h4 className="text-base font-black">
                         ¡Tienes {trackingData.counts.readyForPickup} {trackingData.counts.readyForPickup === 1 ? 'rollo listo' : 'rollos listos'} para recoger
-                        {trackingData.weights?.readyForPickup ? ` (${trackingData.weights.readyForPickup.toFixed(2)} Kg)` : ''}!
+                        {trackingData.weights?.readyForPickup ? ` (${formatDecimal(trackingData.weights.readyForPickup)} Kg)` : ''}!
                       </h4>
                       <p className="text-xs text-emerald-100">
                         Los rollos ya se encuentran preparados y pesados en nuestra planta textil. Puedes enviar a tu transporte o coordinar el despacho.
@@ -446,11 +447,11 @@ export const WelcomePortalPage: React.FC = () => {
                     </span>
                     {trackingData.totalFabricKg && trackingData.totalFabricKg > 0 ? (
                       <span className="font-mono text-slate-700 dark:text-slate-300 font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
-                        {trackingData.totalWeight.toFixed(2)} Kg de {trackingData.totalFabricKg.toFixed(2)} Kg
+                        {formatDecimal(trackingData.totalWeight)} Kg de {formatDecimal(trackingData.totalFabricKg)} Kg
                       </span>
                     ) : (
                       <span className="font-mono text-slate-700 dark:text-slate-300 font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
-                        {trackingData.totalWeight.toFixed(2)} Kg producidos
+                        {formatDecimal(trackingData.totalWeight)} Kg producidos
                       </span>
                     )}
                   </div>
@@ -465,7 +466,7 @@ export const WelcomePortalPage: React.FC = () => {
                       >
                         {trackingData.isGoalReached || trackingData.progressPercent >= 100
                           ? 'Meta Cumplida (100%)'
-                          : `Faltan ${trackingData.remainingKg?.toFixed(2)} Kg`}
+                          : `Faltan ${formatDecimal(trackingData.remainingKg)} Kg`}
                       </span>
                     )}
                     <span
@@ -475,7 +476,7 @@ export const WelcomePortalPage: React.FC = () => {
                           : 'text-primary-600 dark:text-primary-400'
                       }`}
                     >
-                      {trackingData.progressPercent.toFixed(1)}%
+                      {formatDecimal(trackingData.progressPercent, 1)}%
                     </span>
                   </div>
                 </div>
@@ -520,7 +521,7 @@ export const WelcomePortalPage: React.FC = () => {
                   </p>
                   <p className="text-[10px] text-primary-600 dark:text-primary-400/80 font-mono font-medium">
                     {trackingData.weights?.readyForPickup && trackingData.weights.readyForPickup > 0
-                      ? `${trackingData.weights.readyForPickup.toFixed(2)} Kg en planta`
+                      ? `${formatDecimal(trackingData.weights.readyForPickup)} Kg en planta`
                       : 'Disponibles en planta'}
                   </p>
                 </div>
@@ -534,7 +535,7 @@ export const WelcomePortalPage: React.FC = () => {
                   </p>
                   <p className="text-[10px] text-purple-600 dark:text-purple-400/80 font-mono font-medium">
                     {trackingData.weights?.delivered && trackingData.weights.delivered > 0
-                      ? `${trackingData.weights.delivered.toFixed(2)} Kg retirados`
+                      ? `${formatDecimal(trackingData.weights.delivered)} Kg retirados`
                       : 'Retirados por proveedor'}
                   </p>
                 </div>
@@ -548,12 +549,12 @@ export const WelcomePortalPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2">
                   <Scale className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span>Kilos Producidos: <strong className="text-slate-900 dark:text-white font-mono">{trackingData.totalWeight.toFixed(2)} Kg</strong></span>
+                  <span>Kilos Producidos: <strong className="text-slate-900 dark:text-white font-mono">{formatDecimal(trackingData.totalWeight)} Kg</strong></span>
                 </div>
                 {trackingData.totalFabricKg && trackingData.totalFabricKg > 0 && (
                   <div className="flex items-center gap-2">
                     <Target className="w-4 h-4 text-emerald-500 shrink-0" />
-                    <span>Meta del Lote: <strong className="text-slate-900 dark:text-white font-mono">{trackingData.totalFabricKg.toFixed(2)} Kg</strong></span>
+                    <span>Meta del Lote: <strong className="text-slate-900 dark:text-white font-mono">{formatDecimal(trackingData.totalFabricKg)} Kg</strong></span>
                   </div>
                 )}
                 <div className="flex items-center gap-2">
@@ -615,7 +616,7 @@ export const WelcomePortalPage: React.FC = () => {
                           <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 dark:text-white">
                             {roll.weight !== null && roll.weight !== undefined ? (
                               <span className="text-primary-600 dark:text-primary-400 font-extrabold">
-                                {roll.weight.toFixed(2)} Kg
+                                {formatDecimal(roll.weight)} Kg
                               </span>
                             ) : (
                               <span className="text-slate-400 dark:text-slate-500 italic">-</span>
@@ -663,14 +664,14 @@ export const WelcomePortalPage: React.FC = () => {
                           Total Acumulado ({trackingData.totalRolls} rollos)
                         </td>
                         <td className="py-3.5 px-4 text-right font-mono text-primary-600 dark:text-primary-400 font-black text-sm">
-                          {trackingData.totalWeight.toFixed(2)} Kg
+                          {formatDecimal(trackingData.totalWeight)} Kg
                         </td>
                         <td className="py-3.5 px-4" colSpan={3}>
                           {trackingData.totalFabricKg && trackingData.totalFabricKg > 0 && (
                             <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                              Meta: {trackingData.totalFabricKg.toFixed(2)} Kg ({trackingData.progressPercent.toFixed(1)}%)
+                              Meta: {formatDecimal(trackingData.totalFabricKg)} Kg ({formatDecimal(trackingData.progressPercent, 1)}%)
                               {trackingData.remainingKg !== null && trackingData.remainingKg !== undefined && trackingData.remainingKg > 0
-                                ? ` • Faltan: ${trackingData.remainingKg.toFixed(2)} Kg`
+                                ? ` • Faltan: ${formatDecimal(trackingData.remainingKg)} Kg`
                                 : ' • Meta alcanzada'}
                             </span>
                           )}

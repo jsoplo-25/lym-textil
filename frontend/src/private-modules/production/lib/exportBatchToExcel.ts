@@ -1,5 +1,6 @@
 import type { ProductionBatch, BatchStatus, RollStatus } from '../types/production.types';
 import { formatLocalDate } from '../../../shared/lib/utils';
+import { formatDecimal } from '../../../shared/lib/format';
 
 const BATCH_STATUS_LABELS: Record<string, string> = {
   REQUESTED: 'Solicitud registrada',
@@ -136,7 +137,7 @@ export async function exportBatchToExcel(batch: ProductionBatch): Promise<void> 
   const totalRow = sheet.addRow({
     roll: 'TOTAL',
     weight: Number(totalWeight.toFixed(2)),
-    obs: `Promedio por rollo: ${avgWeight.toFixed(2)} Kg`,
+    obs: `Promedio por rollo: ${formatDecimal(avgWeight)} Kg`,
   });
   totalRow.font = { bold: true };
   totalRow.eachCell({ includeEmpty: true }, (c) => {

@@ -2,6 +2,7 @@ import React from 'react';
 import Chart from 'react-apexcharts';
 import type { ApexOptions } from 'apexcharts';
 import { chartTheme, CHART_FONT, useIsDark } from './useIsDark';
+import { formatDecimal } from '../../../../shared/lib/format';
 
 export interface BarDatum {
   label: string;
@@ -43,7 +44,7 @@ export const BarChart: React.FC<BarChartProps> = ({ data, unit = 'kg', height = 
     yaxis: { labels: { style: { colors: t.text, fontSize: '10px' }, formatter: (v: number) => String(Math.round(v)) } },
     grid: { borderColor: t.grid, strokeDashArray: 4, yaxis: { lines: { show: true } }, xaxis: { lines: { show: false } } },
     states: { hover: { filter: { type: 'none' } } },
-    tooltip: { y: { formatter: (v: number) => `${v.toLocaleString()} ${unit}` }, x: { show: true } },
+    tooltip: { y: { formatter: (v: number) => `${formatDecimal(v, 0)} ${unit}` }, x: { show: true } },
   };
 
   return <Chart type="bar" height={height} options={options} series={[{ name: 'Peso', data: data.map((d) => d.value) }]} />;
