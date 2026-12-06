@@ -54,6 +54,8 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col space-y-6 w-full animate-fadeIn pb-12">
+
+
       {/* 1. Acceso rápido para rol de planta */}
       {isWeaver && (
         <div className="flex justify-end">

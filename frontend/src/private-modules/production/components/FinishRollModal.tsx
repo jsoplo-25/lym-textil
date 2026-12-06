@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { Scale, Clock, User, FileText, CheckCircle2, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Scale, Lock, CalendarClock, User, FileText, CheckCircle2, ShieldCheck, AlertCircle } from 'lucide-react';
 import type { RootState } from '../../../app/store';
 import type { ProductionRoll, UpdateRollDTO, RollStatus } from '../types/production.types';
 import { Modal } from '../../../shared/ui/Modal';
@@ -10,6 +10,14 @@ import { Select, type SelectOption } from '../../../shared/ui/Select';
 import { productionService } from '../services/production.service';
 import { formatLocalDate } from '../../../shared/lib/utils';
 import { hasPermission } from '../../../shared/lib/roles';
+
+const FieldError: React.FC<{ message?: string }> = ({ message }) =>
+  message ? (
+    <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-start gap-1 mt-1.5">
+      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+      <span>{message}</span>
+    </p>
+  ) : null;
 
 interface FinishRollModalProps {
   isOpen: boolean;
@@ -123,6 +131,15 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
 
   if (!roll) return null;
 
+  const clearFieldError = (key: string) => {
+    if (!fieldErrors[key]) return;
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -132,7 +149,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
     if (!weight.trim() || isNaN(parsedWeight) || parsedWeight <= 0) {
       errors.weight = 'Ingresa el peso de balanza mayor a 0 Kg.';
     } else if (targetBatchKg !== null && maxAllowedKg !== null && parsedWeight > maxAllowedKg + 0.001) {
-      errors.weight = `Supera la meta del lote (${targetBatchKg.toFixed(2)} Kg). Máximo permitido: ${maxAllowedKg.toFixed(2)} Kg (faltan ${maxAllowedKg.toFixed(2)} Kg).`;
+      errors.weight = `Supera la meta del lote (${targetBatchKg.toFixed(2)} Kg). Máximo permitido: ${maxAllowedKg.toFixed(2)} Kg.`;
     }
 
     if (!endOperator.trim()) {
@@ -149,13 +166,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
 
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      if (errors.weight && targetBatchKg !== null && maxAllowedKg !== null && parsedWeight > maxAllowedKg + 0.001) {
-        setError(
-          `No se puede superar el kilaje total del lote (${targetBatchKg.toFixed(2)} Kg). Solo se aceptan hasta ${maxAllowedKg.toFixed(2)} Kg para este rollo (faltan ${maxAllowedKg.toFixed(2)} Kg).`
-        );
-      } else {
-        setError('Por favor completa todos los campos obligatorios antes de finalizar.');
-      }
+      setError('Por favor completa los campos obligatorios antes de finalizar.');
       return;
     }
 
@@ -234,253 +245,174 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
           </div>
         )}
 
-        {/* 1. Resumen Bloqueado de Inicio de Rollo (Protección de trazabilidad) */}
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
-            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-mono">
-              <Clock className="w-3.5 h-3.5" />
-              DATOS DE INICIO (PROTEGIDOS)
-            </span>
-            <span className="px-2 py-0.5 rounded-md bg-warning-100 dark:bg-warning-950/40 text-warning-800 dark:text-warning-300 text-[10px] font-black uppercase">
-              🟡 En Proceso / Tejiendo
-            </span>
+        {/* 1. Inicio registrado (solo lectura) */}
+        <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">
+          <span className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-bold text-slate-600 dark:text-slate-200 shrink-0">
+            {(roll.startOperator || '?').trim().charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1">
+              <Lock className="w-3 h-3" /> Inicio registrado
+            </p>
+            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+              {roll.startOperator || 'Sin operario'}
+            </p>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div className="p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-100 dark:border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-medium block">N° de Rollo</span>
-              <span className="font-mono font-black text-slate-900 dark:text-white text-sm">
-                #{roll.rollNumber}
-              </span>
-            </div>
-
-            <div className="p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-100 dark:border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-medium block">Operario Inicio</span>
-              <span className="font-bold text-slate-800 dark:text-slate-200 truncate block">
-                {roll.startOperator || 'No asignado'}
-              </span>
-            </div>
-
-            <div className="p-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-100 dark:border-slate-800/80">
-              <span className="text-[10px] text-slate-400 font-medium block">Inicio Registrado</span>
-              <span className="font-mono text-slate-700 dark:text-slate-300 block">
-                {formatLocalDate(roll.startDate)} {roll.startTime ? `• ${roll.startTime}` : ''}
-              </span>
-            </div>
+          <div className="text-right shrink-0">
+            <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+              <CalendarClock className="w-3.5 h-3.5 text-slate-400" />
+              {formatLocalDate(roll.startDate)}
+              {roll.startTime ? ` · ${roll.startTime}` : ''}
+            </p>
+            <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-warning-100 dark:bg-warning-950/40 text-warning-800 dark:text-warning-300 text-[10px] font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-warning-500 animate-pulse" />
+              Tejiendo
+            </span>
           </div>
         </div>
 
-        {/* 2. Datos de Término (Operario, Fecha, Hora) */}
+        {/* 2. Datos de término */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <Select
-              label="Operario Término *"
+              label="Operario término *"
               leftIcon={<User className="w-4 h-4 text-slate-400" />}
               options={operatorOptions}
               value={endOperator}
               onChange={(val) => {
                 setEndOperator(val);
-                if (fieldErrors.endOperator) {
-                  setFieldErrors((prev) => {
-                    const c = { ...prev };
-                    delete c.endOperator;
-                    return c;
-                  });
-                }
+                clearFieldError('endOperator');
               }}
-              placeholder="Seleccionar operario..."
+              placeholder="Seleccionar..."
             />
-            {fieldErrors.endOperator && (
-              <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-center gap-1 mt-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{fieldErrors.endOperator}</span>
-              </p>
-            )}
+            <FieldError message={fieldErrors.endOperator} />
           </div>
 
           <div>
             <DatePicker
-              label="Fecha Término *"
+              label="Fecha término *"
               value={endDate}
               onChange={(val) => {
                 setEndDate(val);
-                if (fieldErrors.endDate) {
-                  setFieldErrors((prev) => {
-                    const c = { ...prev };
-                    delete c.endDate;
-                    return c;
-                  });
-                }
+                clearFieldError('endDate');
               }}
               placeholder="Fecha..."
             />
-            {fieldErrors.endDate && (
-              <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-center gap-1 mt-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{fieldErrors.endDate}</span>
-              </p>
-            )}
+            <FieldError message={fieldErrors.endDate} />
           </div>
 
           <div>
             <TimePicker
-              label="Hora Término *"
+              label="Hora término *"
               value={endTime}
               onChange={(val) => {
                 setEndTime(val);
-                if (fieldErrors.endTime) {
-                  setFieldErrors((prev) => {
-                    const c = { ...prev };
-                    delete c.endTime;
-                    return c;
-                  });
-                }
+                clearFieldError('endTime');
               }}
               placeholder="HH:MM"
             />
-            {fieldErrors.endTime && (
-              <p className="text-[11px] text-error-600 dark:text-error-400 font-medium flex items-center gap-1 mt-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{fieldErrors.endTime}</span>
-              </p>
-            )}
+            <FieldError message={fieldErrors.endTime} />
           </div>
         </div>
 
-        {/* 3. Peso de Balanza en Kg y Control de Kilaje de Lote */}
-        <div className="space-y-2">
-          {targetBatchKg !== null && maxAllowedKg !== null && (
-            <div
-              className={`p-3.5 rounded-2xl border text-xs transition-all ${
-                isOverBatchLimit
-                  ? 'bg-error-50 dark:bg-error-950/40 border-error-300 dark:border-error-800'
-                  : 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
-                <span className="font-bold flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
-                  <Scale className="w-4 h-4 text-primary-600 dark:text-primary-400" />
-                  Meta del Lote: <strong className="font-mono text-sm text-slate-900 dark:text-white">{targetBatchKg.toFixed(2)} Kg</strong>
-                </span>
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  Acumulado otros rollos: <strong className="text-slate-700 dark:text-slate-300">{otherRollsWeight.toFixed(2)} Kg</strong>
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-200/60 dark:border-slate-800">
-                <span className="text-slate-600 dark:text-slate-300 font-medium text-[11px]">
-                  Kilaje máximo aceptado para este rollo (para 100%):
-                </span>
-                <span
-                  className={`font-mono font-black text-xs px-2.5 py-0.5 rounded-lg ${
-                    isOverBatchLimit
-                      ? 'bg-error-200 dark:bg-error-900 text-error-800 dark:text-error-100 ring-2 ring-error-400'
-                      : 'bg-success-100 dark:bg-success-950/60 text-success-800 dark:text-success-300 border border-success-300 dark:border-success-700/60'
-                  }`}
-                >
-                  Máx. {maxAllowedKg.toFixed(2)} Kg
-                </span>
-              </div>
-
-              {/* Alerta visible si se excede */}
-              {isOverBatchLimit && (
-                <div className="mt-2.5 p-2.5 rounded-xl bg-error-500/10 border border-error-500/20 text-error-700 dark:text-error-300 text-xs flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-error-600" />
-                  <div className="space-y-0.5">
-                    <p className="font-bold">¡Restricción de kilaje superada!</p>
-                    <p className="text-[11px]">
-                      El peso que ingresaste (<strong className="font-mono">{inputWeightNum.toFixed(2)} Kg</strong>) excede la meta del lote. Solo puedes ingresar hasta <strong className="font-mono">{maxAllowedKg.toFixed(2)} Kg</strong>, que es exactamente lo que falta para llegar al 100%.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Progreso proyectado en tiempo real */}
-              {!isOverBatchLimit && !isNaN(inputWeightNum) && inputWeightNum > 0 && (
-                <div className="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-success-700 dark:text-success-400">
-                  <span>Proyección con este rollo: <strong>{projectedTotalKg.toFixed(2)} Kg</strong> ({projectedPercent.toFixed(1)}%)</span>
-                  <span>Faltarían: <strong>{remainingAfterInputKg?.toFixed(2)} Kg</strong></span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div
-            className={`p-4 rounded-2xl border-2 space-y-2 transition-all ${
-              fieldErrors.weight || isOverBatchLimit
-                ? 'bg-error-50/60 dark:bg-error-950/20 border-error-400 dark:border-error-700'
-                : 'bg-success-50/60 dark:bg-success-950/20 border-success-500/40'
-            }`}
-          >
-            <label className="block text-xs font-black text-success-900 dark:text-success-200 uppercase tracking-wider flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Scale className="w-4 h-4 text-success-600 dark:text-success-400" />
-                Peso de Balanza (Kilos) *
-              </span>
-              <span className="text-[11px] font-normal text-success-700 dark:text-success-300">
-                {targetBatchKg !== null && maxAllowedKg !== null
-                  ? `Máx. permitido: ${maxAllowedKg.toFixed(2)} Kg`
-                  : 'Obligatorio para finalizar'}
-              </span>
+        {/* 3. Peso de balanza + avance contra la meta del lote */}
+        <div
+          className={`p-4 rounded-2xl border transition-colors ${
+            fieldErrors.weight || isOverBatchLimit
+              ? 'bg-error-50/60 dark:bg-error-950/20 border-error-300 dark:border-error-800'
+              : 'bg-success-50/50 dark:bg-success-950/20 border-success-200 dark:border-success-900/50'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <label htmlFor="finish-roll-weight" className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <Scale className="w-4 h-4 text-success-600 dark:text-success-400" />
+              Peso de balanza *
             </label>
-
-            <div className="relative">
-              <input
-                type="number"
-                step="0.01"
-                min="0.1"
-                max={targetBatchKg !== null && maxAllowedKg !== null ? maxAllowedKg : undefined}
-                value={weight}
-                onChange={(e) => {
-                  setWeight(e.target.value);
-                  if (fieldErrors.weight) {
-                    setFieldErrors((prev) => {
-                      const c = { ...prev };
-                      delete c.weight;
-                      return c;
-                    });
-                  }
-                }}
-                placeholder="0.00"
-                className={`w-full pl-4 pr-16 py-3 bg-white dark:bg-slate-900 border-2 rounded-xl text-xl font-mono font-black placeholder-slate-300 dark:placeholder-slate-600 focus:outline-hidden shadow-sm transition-all ${
-                  fieldErrors.weight || isOverBatchLimit
-                    ? 'border-error-500 text-error-700 dark:text-error-300 focus:ring-4 focus:ring-error-500/20 focus:border-error-500'
-                    : 'border-success-300 dark:border-success-700 text-success-700 dark:text-success-300 focus:ring-4 focus:ring-success-500/20 focus:border-success-500'
-                }`}
-              />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-black font-mono text-success-600 dark:text-success-400">
-                Kg
+            {maxAllowedKg !== null && (
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                Máx. {maxAllowedKg.toFixed(2)} kg
               </span>
-            </div>
-            {fieldErrors.weight ? (
-              <p className="text-[11px] text-error-600 dark:text-error-400 font-semibold flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{fieldErrors.weight}</span>
-              </p>
-            ) : isOverBatchLimit && maxAllowedKg !== null ? (
-              <p className="text-[11px] text-error-600 dark:text-error-400 font-semibold flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>Solo se aceptan hasta {maxAllowedKg.toFixed(2)} Kg para completar el 100% del lote.</span>
-              </p>
-            ) : (
-              <p className="text-[11px] text-success-700/80 dark:text-success-400/80">
-                Digita los kilos netos exactos pesados en la balanza de planta.
-              </p>
             )}
           </div>
+
+          <div className="relative">
+            <input
+              id="finish-roll-weight"
+              type="number"
+              step="0.01"
+              min="0.1"
+              max={maxAllowedKg ?? undefined}
+              value={weight}
+              onChange={(e) => {
+                setWeight(e.target.value);
+                clearFieldError('weight');
+              }}
+              placeholder="0.00"
+              className={`w-full pl-4 pr-14 py-3 bg-white dark:bg-slate-900 border rounded-xl text-2xl font-semibold tabular-nums placeholder-slate-300 dark:placeholder-slate-600 focus:outline-hidden focus:ring-4 transition-all ${
+                fieldErrors.weight || isOverBatchLimit
+                  ? 'border-error-400 text-error-700 dark:text-error-300 focus:ring-error-500/20 focus:border-error-500'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-success-500/20 focus:border-success-500'
+              }`}
+            />
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">kg</span>
+          </div>
+
+          {fieldErrors.weight ? (
+            <FieldError message={fieldErrors.weight} />
+          ) : isOverBatchLimit && maxAllowedKg !== null ? (
+            <FieldError
+              message={`Supera la meta del lote. Solo puedes ingresar hasta ${maxAllowedKg.toFixed(2)} kg para completar el 100%.`}
+            />
+          ) : (
+            !targetBatchKg && (
+              <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Kilos netos exactos pesados en la balanza de planta.
+              </p>
+            )
+          )}
+
+          {targetBatchKg !== null && (
+            <div className="mt-4">
+              <div className="flex h-2 rounded-full overflow-hidden bg-slate-200/70 dark:bg-slate-800">
+                <div
+                  className="bg-primary-300 dark:bg-primary-700 transition-all duration-300"
+                  style={{ width: `${Math.min((otherRollsWeight / targetBatchKg) * 100, 100)}%` }}
+                />
+                <div
+                  className={`transition-all duration-300 ${isOverBatchLimit ? 'bg-error-500' : 'bg-success-500'}`}
+                  style={{
+                    width: `${Math.min(
+                      (Math.max(projectedTotalKg - otherRollsWeight, 0) / targetBatchKg) * 100,
+                      Math.max(100 - (otherRollsWeight / targetBatchKg) * 100, 0)
+                    )}%`,
+                  }}
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-primary-300 dark:bg-primary-700" />
+                  Otros rollos {otherRollsWeight.toFixed(2)} kg
+                </span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {projectedTotalKg.toFixed(2)} / {targetBatchKg.toFixed(2)} kg · {projectedPercent.toFixed(0)}%
+                </span>
+                <span>Faltan {(remainingAfterInputKg ?? 0).toFixed(2)} kg</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* 4. Observaciones */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <FileText className="w-3.5 h-3.5 text-slate-400" />
-            Observaciones o Novedades (Opcional)
+            Observaciones (opcional)
           </label>
           <input
             type="text"
             value={observations}
             onChange={(e) => setObservations(e.target.value)}
-            placeholder="Ej. Cambio de cono, falla de aguja en los últimos metros, rollo limpio..."
+            placeholder="Ej. Cambio de cono, falla de aguja…"
             className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 shadow-xs transition-all"
           />
         </div>
@@ -492,10 +424,10 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
               <ShieldCheck className="w-4 h-4 text-primary-600 dark:text-primary-400 shrink-0" />
               <div>
                 <span className="text-xs font-bold text-slate-900 dark:text-white block">
-                  Aprobación Directa de Rollo
+                  Aprobar directamente
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                  Pasar a "Listo para recojo" y verificar disparo de alerta WhatsApp
+                  Pasa directo a "Listo para recojo" y avisa por WhatsApp
                 </span>
               </div>
             </div>
@@ -529,13 +461,7 @@ export const FinishRollModal: React.FC<FinishRollModalProps> = ({
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>
-              {isLoading
-                ? 'Guardando...'
-                : isEditingFinish
-                ? 'Guardar'
-                : canApprove && autoApprove
-                ? 'Finalizar y Aprobar Rollo'
-                : 'Guardar'}
+              {isLoading ? 'Guardando...' : canApprove && autoApprove ? 'Finalizar y aprobar' : 'Guardar'}
             </span>
           </button>
         </div>

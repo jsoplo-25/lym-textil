@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Layers,
@@ -8,18 +8,27 @@ import {
   ArrowUpRight,
   CheckCircle2,
   AlertTriangle,
-  ExternalLink,
+  PieChart,
+  BarChart3,
+  Filter,
   ShieldCheck,
   Loader2,
   Check,
 } from 'lucide-react';
 import type { DashboardMetrics } from '../types/dashboard.types';
 import { DashboardStatCard } from './DashboardStatCard';
-import { Card } from '../../../shared/ui/Card';
+import { DashboardPanel } from './DashboardPanel';
+import { DonutChart } from './charts/DonutChart';
+import { BarChart } from './charts/BarChart';
+import { FunnelChart } from './charts/FunnelChart';
+import { ActiveBatchesList } from './ActiveBatchesList';
+import { Modal } from '../../../shared/ui/Modal';
 import { Badge } from '../../../shared/ui/Badge';
 import { Avatar } from '../../../shared/ui/Avatar';
 import { Skeleton } from '../../../shared/ui/Skeleton';
 import { getRoleDisplayName } from '../../../shared/lib/roles';
+
+const BATCH_PREVIEW = 4;
 
 interface AdminDashboardViewProps {
   data: DashboardMetrics | null;
@@ -34,6 +43,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onApproveRoll,
   approvingRollId,
 }) => {
+  const [showAllBatches, setShowAllBatches] = useState(false);
   const stats = data?.stats;
   const system = data?.system;
   const pendingApprovals = data?.pendingApprovals || [];
@@ -44,8 +54,39 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       ? Math.round((stats.machines.operational / stats.machines.total) * 100)
       : 100;
 
+  const rolls = stats?.rollsByStatus;
+  const statusOrder = [
+    { key: 'registered', label: 'Registrados', color: '#94A3B8' },
+    { key: 'inPreparation', label: 'En preparación', color: '#8DBDE6' },
+    { key: 'readyForApproval', label: 'Por aprobar', color: '#EAB233' },
+    { key: 'readyForPickup', label: 'Listos recojo', color: '#3B87CB' },
+    { key: 'delivered', label: 'Entregados', color: '#214A70' },
+  ] as const;
+  const donutSegments = statusOrder.map((st) => ({
+    label: st.label,
+    color: st.color,
+    value: rolls?.[st.key] ?? 0,
+  }));
+  const rollsTotal = donutSegments.reduce((acc, seg) => acc + seg.value, 0);
+  // Embudo acumulado: cuántos rollos llegaron al menos a cada etapa
+  const funnelStages = donutSegments.map((seg, i) => ({
+    ...seg,
+    value: donutSegments.slice(i).reduce((acc, x) => acc + x.value, 0),
+  }));
+  const weightBars = (data?.recentRolls || [])
+    .filter((r) => r.weight)
+    .slice(0, 8)
+    .reverse()
+    .map((r) => ({ label: `#${r.rollNumber}`, value: Number(r.weight) }));
+  const machinesTotal = stats?.machines.total ?? 0;
+  const machineSegments = [
+    { label: 'Operativas', value: stats?.machines.operational ?? 0, cls: 'bg-primary-500' },
+    { label: 'Mantenimiento', value: stats?.machines.maintenance ?? 0, cls: 'bg-warning-400' },
+    { label: 'Inactivas', value: stats?.machines.inactive ?? 0, cls: 'bg-error-500' },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* 1. Alerta prioritaria si hay rollos por aprobar */}
       {pendingApprovals.length > 0 && (
         <div className="p-4 rounded-xl bg-warning-500/10 border border-warning-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
@@ -76,11 +117,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       )}
 
       {/* 2. Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <DashboardStatCard
           title="Producción Total"
+          highlight
+          badge={isLoading ? undefined : `${stats?.totalRolls ?? 0} rollos`}
           value={isLoading ? '-' : `${stats?.totalWeightKg.toLocaleString()} kg`}
-          subtitle={isLoading ? undefined : `${stats?.totalRolls ?? 0} rollos fabricados en total`}
+          subtitle={isLoading ? undefined : 'Peso acumulado de rollos fabricados'}
           icon={<Layers className="w-6 h-6" />}
           isLoading={isLoading}
         />
@@ -95,6 +138,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
 
         <DashboardStatCard
           title="Disponibilidad Planta"
+          badge={isLoading ? undefined : `${stats?.machines.total ?? 0} máq.`}
           value={isLoading ? '-' : `${machineAvailability}%`}
           subtitle={
             isLoading
@@ -118,170 +162,95 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         />
       </div>
 
-      {/* 3. Main Dashboard Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* Columna Izquierda / Central: Lotes Activos y Salud de Planta (3 columnas) */}
-        <div className="lg:col-span-3 space-y-6">
-          {/* Lotes de Producción Activos */}
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-              <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <Factory className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-                  <span>Lotes de Producción Activos</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Órdenes con sábana de rollos actualmente en tejido o despacho
-                </p>
-              </div>
-              <NavLink
-                to="/production"
-                className="flex items-center gap-1 text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
-              >
-                Ver todos <ArrowUpRight className="w-3.5 h-3.5" />
-              </NavLink>
+      {/* 3. Gráficos: rollos por estado + embudo */}
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <DashboardPanel
+          className="xl:col-span-2"
+          title="Rollos por estado"
+          subtitle="Distribución actual de la producción"
+          icon={<PieChart />}
+        >
+          {isLoading ? (
+            <Skeleton className="h-64 w-full rounded-2xl" />
+          ) : (
+            <DonutChart segments={donutSegments} centerValue={rollsTotal} centerLabel="rollos" />
+          )}
+        </DashboardPanel>
+        <DashboardPanel
+          className="xl:col-span-3"
+          title="Embudo de rollos"
+          subtitle="Cuántos rollos avanzaron hasta cada etapa"
+          icon={<Filter />}
+        >
+          {isLoading ? <Skeleton className="h-48 w-full rounded-2xl" /> : <FunnelChart stages={funnelStages} />}
+        </DashboardPanel>
+      </div>
+
+      {/* 4. Peso reciente + Lotes activos */}
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <DashboardPanel
+          className="xl:col-span-2"
+          title="Peso por rollo reciente"
+          subtitle="Últimos rollos pesados (kg)"
+          icon={<BarChart3 />}
+        >
+          {isLoading ? <Skeleton className="h-48 w-full rounded-2xl" /> : <BarChart data={weightBars} />}
+        </DashboardPanel>
+        <DashboardPanel
+          className="xl:col-span-3"
+          title="Lotes de Producción Activos"
+          subtitle="Órdenes actualmente en tejido o despacho"
+          icon={<Factory />}
+          to="/production"
+        >
+          {isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full rounded-lg" />
+              ))}
             </div>
-
-            {isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 space-y-2">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-2 w-full rounded-full" />
-                  </div>
-                ))}
-              </div>
-            ) : activeBatches.length === 0 ? (
-              <div className="py-8 text-center">
-                <CheckCircle2 className="w-10 h-10 text-primary-500 mx-auto mb-2 opacity-60" />
-                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                  No hay lotes en curso en este momento
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Todos los lotes registrados han sido concluidos o no hay órdenes activas.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {activeBatches.map((batch) => (
-                  <NavLink
-                    key={batch.id}
-                    to={`/production/${batch.id}`}
-                    className="block p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 hover:bg-primary-500/5 hover:border-primary-500/20 border border-transparent transition-all group"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 mb-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-primary-500/10 text-primary-700 dark:text-primary-300">
-                          {batch.batchNumber}
-                        </span>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate min-w-0 max-w-[10rem] min-[400px]:max-w-[14rem] sm:max-w-sm">
-                          {batch.supplierName || 'Cliente General'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {batch.machineName && (
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                            {batch.machineName}
-                          </span>
-                        )}
-                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-primary-500 transition-colors" />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-slate-500 dark:text-slate-400 mb-1.5">
-                      <span>
-                        Avance de entrega: <strong>{batch.deliveredRolls}</strong> de{' '}
-                        <strong>{batch.totalRolls}</strong> rollos
-                      </span>
-                      <span className="font-mono font-bold text-primary-600 dark:text-primary-400">
-                        {batch.progressPercent}%
-                      </span>
-                    </div>
-
-                    <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-primary-500 transition-all duration-500"
-                        style={{ width: `${batch.progressPercent}%` }}
-                      />
-                    </div>
-                  </NavLink>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          {/* Resumen de Maquinarias en Planta */}
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-              <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <Cog className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-                  <span>Salud de Maquinarias de Tejeduría</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Estado operativo de los telares y circulares en planta
-                </p>
-              </div>
-              <NavLink
-                to="/machines"
-                className="flex items-center gap-1 text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
-              >
-                Ver máquinas <ArrowUpRight className="w-3.5 h-3.5" />
-              </NavLink>
+          ) : activeBatches.length === 0 ? (
+            <div className="py-8 text-center">
+              <CheckCircle2 className="w-10 h-10 text-primary-500 mx-auto mb-2 opacity-60" />
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                No hay lotes en curso en este momento
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                Todos los lotes registrados han sido concluidos o no hay órdenes activas.
+              </p>
             </div>
-
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-3 gap-2 sm:gap-3">
-              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-primary-500/10 border border-primary-500/20 text-center">
-                <span className="text-xl font-semibold text-primary-600 dark:text-primary-400 font-mono block">
-                  {stats?.machines.operational ?? 0}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-primary-700 dark:text-primary-300 uppercase break-words">
-                  Operativas
-                </span>
-              </div>
-
-              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-warning-500/10 border border-warning-500/20 text-center">
-                <span className="text-xl font-semibold text-warning-600 dark:text-warning-400 font-mono block">
-                  {stats?.machines.maintenance ?? 0}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-warning-700 dark:text-warning-300 uppercase break-words">
-                  Mantenimiento
-                </span>
-              </div>
-
-              <div className="p-2.5 sm:p-3.5 min-w-0 rounded-lg bg-error-500/10 border border-error-500/20 text-center">
-                <span className="text-xl font-semibold text-error-600 dark:text-error-400 font-mono block">
-                  {stats?.machines.inactive ?? 0}
-                </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-error-700 dark:text-error-300 uppercase break-words">
-                  Inactivas
-                </span>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        {/* Columna Derecha: Aprobaciones Pendientes y Usuarios / Seguridad (2 columnas) */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Bandeja de Aprobaciones Inmediatas */}
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-              <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-warning-500" />
-                  <span>Aprobaciones Pendientes</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Rollos enviados por tejedores para visto bueno
-                </p>
-              </div>
-              {pendingApprovals.length > 0 && (
-                <Badge variant="warning" size="sm">
-                  {pendingApprovals.length} pendientes
-                </Badge>
+          ) : (
+            <>
+              <ActiveBatchesList batches={activeBatches.slice(0, BATCH_PREVIEW)} />
+              {activeBatches.length > BATCH_PREVIEW && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllBatches(true)}
+                  className="mt-3 w-full py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                >
+                  Ver los {activeBatches.length} lotes
+                </button>
               )}
-            </div>
+            </>
+          )}
+        </DashboardPanel>
+      </div>
 
+      {/* 5. Aprobaciones + Maquinarias */}
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <DashboardPanel
+          className="xl:col-span-3"
+          title="Aprobaciones Pendientes"
+          subtitle="Rollos enviados por tejedores para visto bueno"
+          icon={<CheckCircle2 />}
+          aside={
+            pendingApprovals.length > 0 ? (
+              <Badge variant="warning" size="sm">
+                {pendingApprovals.length} pendientes
+              </Badge>
+            ) : undefined
+          }
+        >
             {isLoading ? (
               <div className="space-y-3">
                 {Array.from({ length: 2 }).map((_, i) => (
@@ -339,24 +308,44 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 ))}
               </div>
             )}
-          </Card>
+        </DashboardPanel>
 
-          {/* Usuarios por Rol */}
-          {system && (
-            <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-                <h3 className="font-semibold text-slate-900 dark:text-white text-sm flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-primary-500" />
-                  <span>Usuarios por Rol</span>
-                </h3>
-                <NavLink
-                  to="/roles"
-                  className="flex items-center gap-1 text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
-                >
-                  Ver roles <ArrowUpRight className="w-3.5 h-3.5" />
-                </NavLink>
-              </div>
+        <DashboardPanel
+          className="xl:col-span-2"
+          title="Maquinarias de Tejeduría"
+          subtitle="Estado operativo de los telares en planta"
+          icon={<Cog />}
+          to="/machines"
+        >
+          <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 gap-0.5">
+            {machineSegments.map(
+              (m) =>
+                m.value > 0 && (
+                  <div
+                    key={m.label}
+                    className={m.cls}
+                    style={{ width: `${(m.value / Math.max(machinesTotal, 1)) * 100}%` }}
+                    title={`${m.label}: ${m.value}`}
+                  />
+                )
+            )}
+          </div>
+          <ul className="mt-5 space-y-3">
+            {machineSegments.map((m) => (
+              <li key={m.label} className="flex items-center gap-3 text-sm">
+                <span className={`w-2.5 h-2.5 rounded-full ${m.cls}`} />
+                <span className="text-slate-600 dark:text-slate-300">{m.label}</span>
+                <span className="ml-auto font-semibold tabular-nums text-slate-900 dark:text-white">{m.value}</span>
+              </li>
+            ))}
+          </ul>
+        </DashboardPanel>
+      </div>
 
+      {/* 6. Usuarios y roles */}
+      {system && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <DashboardPanel title="Usuarios por Rol" icon={<ShieldCheck />} to="/roles">
               <div className="space-y-3">
                 {system.roleBreakdown.map((role) => {
                   const percentage =
@@ -381,24 +370,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   );
                 })}
               </div>
-            </Card>
-          )}
+          </DashboardPanel>
 
-          {/* Usuarios Recientes */}
-          {system && (
-            <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-                <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
-                  Usuarios Recientes
-                </h3>
-                <NavLink
-                  to="/users"
-                  className="flex items-center gap-1 text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
-                >
-                  Ver todos <ArrowUpRight className="w-3.5 h-3.5" />
-                </NavLink>
-              </div>
-
+          <DashboardPanel title="Usuarios Recientes" to="/users">
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {system.recentUsers.map((user) => (
                   <div key={user.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -419,10 +393,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   </div>
                 ))}
               </div>
-            </Card>
-          )}
+          </DashboardPanel>
         </div>
-      </div>
+      )}
+
+      <Modal
+        isOpen={showAllBatches}
+        onClose={() => setShowAllBatches(false)}
+        size="xl"
+        title="Lotes de Producción Activos"
+        subtitle={`${activeBatches.length} órdenes en tejido o despacho`}
+        icon={<Factory className="w-5 h-5" />}
+      >
+        <div className="max-h-[60vh] overflow-y-auto pr-1">
+          <ActiveBatchesList batches={activeBatches} onNavigate={() => setShowAllBatches(false)} />
+        </div>
+      </Modal>
     </div>
   );
 };
