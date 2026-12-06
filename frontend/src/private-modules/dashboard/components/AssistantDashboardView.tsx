@@ -11,14 +11,24 @@ import {
   ExternalLink,
   Loader2,
   Building2,
-  Sparkles,
+  PieChart,
+  Filter,
   Check,
+  Cog,
 } from 'lucide-react';
 import type { DashboardMetrics } from '../types/dashboard.types';
 import { DashboardStatCard } from './DashboardStatCard';
-import { Card } from '../../../shared/ui/Card';
+import { DashboardPanel } from './DashboardPanel';
+import { ActiveBatchesList } from './ActiveBatchesList';
+import { PreviewList } from './PreviewList';
+import { buildChartData } from './dashboardChartData';
+import { DonutChart } from './charts/DonutChart';
+import { FunnelChart } from './charts/FunnelChart';
 import { Badge } from '../../../shared/ui/Badge';
 import { Skeleton } from '../../../shared/ui/Skeleton';
+import { Modal } from '../../../shared/ui/Modal';
+
+const BATCH_PREVIEW = 4;
 
 interface AssistantDashboardViewProps {
   data: DashboardMetrics | null;
@@ -26,6 +36,12 @@ interface AssistantDashboardViewProps {
   onApproveRoll?: (rollId: string, rollNumber: string) => Promise<void>;
   approvingRollId?: string | null;
 }
+
+const SHORTCUTS = [
+  { to: '/production', label: 'Sábanas de producción', icon: <Factory className="w-4 h-4" /> },
+  { to: '/suppliers', label: 'Clientes / Proveedores', icon: <Building2 className="w-4 h-4" /> },
+  { to: '/machines', label: 'Maquinarias', icon: <Cog className="w-4 h-4" /> },
+];
 
 export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
   data,
@@ -35,18 +51,19 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
 }) => {
   const navigate = useNavigate();
   const [searchTracking, setSearchTracking] = useState('');
+  const [showAllBatches, setShowAllBatches] = useState(false);
 
   const stats = data?.stats;
   const pendingApprovals = data?.pendingApprovals || [];
   const readyForPickupRolls = data?.readyForPickupRolls || [];
   const activeBatches = data?.activeBatches || [];
+  const { segments, total, funnel } = buildChartData(data);
 
   const handleSearchTracking = (e: React.FormEvent) => {
     e.preventDefault();
     const query = searchTracking.trim().toUpperCase();
     if (!query) return;
 
-    // Check if it matches an active batch trackingCode or batchNumber
     const match = activeBatches.find(
       (b) => b.trackingCode.toUpperCase() === query || b.batchNumber.toUpperCase() === query
     );
@@ -58,346 +75,280 @@ export const AssistantDashboardView: React.FC<AssistantDashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* 1. Buscador rápido y Atajo de Seguimiento */}
-      <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary-500" />
-              <span>Coordinación Operativa y Mesa de Despacho</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Aprueba rollos en tiempo real, verifica lotes y gestiona entregas a proveedores
-            </p>
+    <div className="space-y-5">
+      {/* 1. Buscador rápido + atajos */}
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-4">
+        <form onSubmit={handleSearchTracking} className="flex items-center gap-2 w-full lg:max-w-md">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchTracking}
+              onChange={(e) => setSearchTracking(e.target.value)}
+              placeholder="N° de lote o código de seguimiento"
+              className="w-full h-11 pl-11 pr-4 bg-slate-50 dark:bg-slate-800/60 border border-transparent rounded-full text-xs font-semibold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 uppercase font-mono"
+            />
           </div>
+          <button
+            type="submit"
+            className="h-11 px-5 rounded-full bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+          >
+            Buscar
+          </button>
+        </form>
 
-          <form onSubmit={handleSearchTracking} className="flex items-center gap-2 max-w-sm w-full">
-            <div className="relative flex-1">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                value={searchTracking}
-                onChange={(e) => setSearchTracking(e.target.value)}
-                placeholder="N° Lote o Cód. Seguimiento..."
-                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 uppercase font-mono"
-              />
-            </div>
-            <button
-              type="submit"
-              className="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:bg-primary-600 dark:hover:bg-primary-500 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+          {SHORTCUTS.map((sc) => (
+            <NavLink
+              key={sc.to}
+              to={sc.to}
+              className="h-10 px-4 rounded-full bg-slate-50 dark:bg-slate-800/60 hover:bg-primary-500/10 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 transition-colors"
             >
-              Buscar
-            </button>
-          </form>
+              <span className="text-slate-400">{sc.icon}</span>
+              {sc.label}
+            </NavLink>
+          ))}
         </div>
-      </Card>
+      </div>
 
-      {/* 2. Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* 2. KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <DashboardStatCard
           title="Rollos por Aprobar"
+          highlight
           value={isLoading ? '-' : stats?.rollsByStatus.readyForApproval ?? 0}
           subtitle={
             (stats?.rollsByStatus.readyForApproval ?? 0) > 0
-              ? 'Rollos esperando tu visto bueno'
+              ? 'Esperando tu visto bueno'
               : 'Todo aprobado y al día'
           }
-          icon={<CheckCircle2 className="w-6 h-6" />}
+          icon={<CheckCircle2 />}
           isLoading={isLoading}
         />
-
         <DashboardStatCard
           title="Listos para Recojo"
           value={isLoading ? '-' : stats?.rollsByStatus.readyForPickup ?? 0}
-          subtitle="Rollos aprobados para retiro del cliente"
-          icon={<PackageCheck className="w-6 h-6" />}
+          subtitle="Aprobados para retiro del cliente"
+          icon={<PackageCheck />}
           isLoading={isLoading}
         />
-
         <DashboardStatCard
           title="Lotes Activos"
           value={isLoading ? '-' : stats?.activeBatches ?? 0}
-          subtitle={`${stats?.completedBatches ?? 0} lotes concluidos exitosamente`}
-          icon={<Factory className="w-6 h-6" />}
+          badge={isLoading ? undefined : `${stats?.completedBatches ?? 0} concluidos`}
+          subtitle="Órdenes en tejido o despacho"
+          icon={<Factory />}
           isLoading={isLoading}
         />
-
         <DashboardStatCard
           title="Clientes / Proveedores"
           value={isLoading ? '-' : stats?.totalSuppliers ?? 0}
-          subtitle="Proveedores registrados en el sistema"
-          icon={<Building2 className="w-6 h-6" />}
+          subtitle="Registrados en el sistema"
+          icon={<Building2 />}
           isLoading={isLoading}
         />
       </div>
 
-      {/* 3. Grid Principal */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* Columna Izquierda: Mesa de Aprobación Inmediata (3 columnas) */}
-        <div className="lg:col-span-3 space-y-6">
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-              <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-warning-500" />
-                  <span>Mesa de Aprobación de Rollos</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Revisa y aprueba rollos pesados por los tejedores para habilitar su recojo
-                </p>
-              </div>
-              <Badge variant={pendingApprovals.length > 0 ? 'warning' : 'success'} size="sm">
-                {pendingApprovals.length} por aprobar
-              </Badge>
-            </div>
+      {/* 3. Gráficos */}
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <DashboardPanel
+          className="xl:col-span-2"
+          title="Rollos por estado"
+          subtitle="Distribución actual de la producción"
+          icon={<PieChart />}
+        >
+          {isLoading ? (
+            <Skeleton className="h-64 w-full rounded-2xl" />
+          ) : (
+            <DonutChart segments={segments} centerValue={total} centerLabel="rollos" />
+          )}
+        </DashboardPanel>
 
-            {isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-20 w-full rounded-lg" />
-                ))}
-              </div>
-            ) : pendingApprovals.length === 0 ? (
-              <div className="py-10 text-center">
-                <CheckCircle2 className="w-12 h-12 text-primary-500 mx-auto mb-2 opacity-80" />
-                <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                  No hay rollos pendientes de aprobación
-                </p>
-                <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                  ¡Excelente trabajo! Todos los rollos enviados por el equipo de tejeduría han sido
-                  aprobados.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {pendingApprovals.map((roll) => (
-                  <div
-                    key={roll.rollId}
-                    className="p-4 rounded-lg bg-warning-50/60 dark:bg-warning-950/20 border border-warning-200/80 dark:border-warning-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-warning-400 transition-all"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-sm font-semibold text-warning-800 dark:text-warning-200">
-                          Rollo #{roll.rollNumber}
-                        </span>
-                        <NavLink
-                          to={`/production/${roll.batchId}`}
-                          className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:text-primary-600 flex items-center gap-1"
-                          title="Abrir sábana del lote"
-                        >
-                          <span>{roll.batchNumber}</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </NavLink>
-                        {roll.weight && (
-                          <span className="font-mono text-xs font-semibold text-primary-700 dark:text-primary-300 px-2 py-0.5 rounded bg-primary-500/10">
-                            {roll.weight} kg
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">
-                        <strong>Cliente:</strong> {roll.supplierName}{' '}
-                        {roll.machineName && (
-                          <span className="text-slate-400">({roll.machineName})</span>
-                        )}
-                      </p>
-                      <p className="text-[11px] text-slate-400 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        Registrado:{' '}
-                        {new Date(roll.createdAt).toLocaleTimeString('es-PE', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </p>
-                    </div>
+        <DashboardPanel
+          className="xl:col-span-3"
+          title="Embudo de rollos"
+          subtitle="Cuántos rollos avanzaron hasta cada etapa"
+          icon={<Filter />}
+        >
+          {isLoading ? <Skeleton className="h-64 w-full rounded-2xl" /> : <FunnelChart stages={funnel} />}
+        </DashboardPanel>
+      </div>
 
-                    {onApproveRoll && (
-                      <button
-                        type="button"
-                        disabled={approvingRollId === roll.rollId}
-                        onClick={() => onApproveRoll(roll.rollId, roll.rollNumber)}
-                        className="px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold transition-all shadow-md shadow-primary-600/20 shrink-0 w-full sm:w-auto flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
-                      >
-                        {approvingRollId === roll.rollId ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Check className="w-4 h-4" />
-                        )}
-                        <span>Aprobar Visto Bueno</span>
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          {/* Lotes de Producción en Curso */}
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-              <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <Factory className="w-5 h-5 text-info-500" />
-                  <span>Avance de Lotes Activos</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Progreso de entregas por orden de trabajo
-                </p>
-              </div>
-              <NavLink
-                to="/production"
-                className="flex items-center gap-1 text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
-              >
-                Ver todos <ArrowUpRight className="w-3.5 h-3.5" />
-              </NavLink>
-            </div>
-
+      {/* 4. Mesa de aprobación + Listos para recojo */}
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+        <DashboardPanel
+          className="xl:col-span-3"
+          title="Mesa de Aprobación"
+          subtitle="Rollos pesados por tejedores, pendientes de visto bueno"
+          icon={<CheckCircle2 />}
+          aside={
+            <Badge variant={pendingApprovals.length > 0 ? 'warning' : 'success'} size="sm">
+              {pendingApprovals.length} por aprobar
+            </Badge>
+          }
+        >
+          {isLoading ? (
             <div className="space-y-3">
-              {activeBatches.map((batch) => (
-                <NavLink
-                  key={batch.id}
-                  to={`/production/${batch.id}`}
-                  className="block p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 hover:bg-primary-500/5 hover:border-primary-500/20 border border-transparent transition-all group"
-                >
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-info-500/10 text-info-700 dark:text-info-300">
-                        {batch.batchNumber}
-                      </span>
-                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate min-w-0 max-w-[10rem] min-[400px]:max-w-[14rem] sm:max-w-sm">
-                        {batch.supplierName || 'Cliente General'}
-                      </span>
-                    </div>
-                    <span className="font-mono text-xs font-semibold text-primary-600 dark:text-primary-400 shrink-0">
-                      {batch.progressPercent}%
-                    </span>
-                  </div>
-
-                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mb-1.5">
-                    <div
-                      className="h-full rounded-full bg-primary-500 transition-all duration-500"
-                      style={{ width: `${batch.progressPercent}%` }}
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-x-3 text-[11px] text-slate-400">
-                    <span>
-                      {batch.deliveredRolls} de {batch.totalRolls} rollos entregados
-                    </span>
-                    {batch.trackingCode && (
-                      <span className="font-mono text-[10px] text-slate-500">
-                        Cód: {batch.trackingCode}
-                      </span>
-                    )}
-                  </div>
-                </NavLink>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full rounded-2xl" />
               ))}
             </div>
-          </Card>
-        </div>
-
-        {/* Columna Derecha: Rollos Listos para Recojo y Proveedores (2 columnas) */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-4">
-              <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <PackageCheck className="w-5 h-5 text-primary-500" />
-                  <span>Listos para Recojo</span>
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Rollos aprobados esperando recojo del cliente
-                </p>
-              </div>
-              <Badge variant="success" size="sm">
-                {readyForPickupRolls.length}
-              </Badge>
+          ) : pendingApprovals.length === 0 ? (
+            <div className="py-10 text-center">
+              <CheckCircle2 className="w-10 h-10 text-primary-500 mx-auto mb-2 opacity-80" />
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                No hay rollos pendientes de aprobación
+              </p>
+              <p className="text-xs text-slate-400 mt-1">Todo lo enviado por tejeduría ya fue aprobado.</p>
             </div>
-
-            {isLoading ? (
-              <div className="space-y-3">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="h-14 w-full rounded-lg" />
-                ))}
-              </div>
-            ) : readyForPickupRolls.length === 0 ? (
-              <div className="py-6 text-center">
-                <Truck className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  No hay rollos en espera de recojo
-                </p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
-                  Los rollos aprobados aparecerán aquí cuando estén listos.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                {readyForPickupRolls.map((roll) => (
-                  <div
-                    key={roll.rollId}
-                    className="p-3 rounded-lg bg-primary-50/50 dark:bg-primary-950/20 border border-primary-500/20 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-semibold text-primary-800 dark:text-primary-200">
-                          Rollo #{roll.rollNumber}
-                        </span>
-                        <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                          {roll.batchNumber}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-700 dark:text-slate-300 truncate mt-0.5">
-                        {roll.supplierName}
-                      </p>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span className="font-mono text-xs font-semibold text-primary-600 dark:text-primary-400 block">
-                        {roll.weight ? `${roll.weight} kg` : '-'}
-                      </span>
-                      <span className="text-[10px] font-bold text-primary-600 dark:text-primary-400 uppercase">
-                        Listo
-                      </span>
-                    </div>
+          ) : (
+            <PreviewList
+              items={pendingApprovals}
+              limit={4}
+              getKey={(r) => r.rollId}
+              className="divide-y divide-slate-100 dark:divide-slate-800"
+              title="Mesa de Aprobación"
+              noun="rollos por aprobar"
+              modalIcon={<CheckCircle2 className="w-5 h-5" />}
+              renderItem={(roll) => (
+                <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                      <span className="font-mono">Rollo #{roll.rollNumber}</span>
+                      <NavLink
+                        to={`/production/${roll.batchId}`}
+                        className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary-600 flex items-center gap-1"
+                        title="Abrir sábana del lote"
+                      >
+                        {roll.batchNumber}
+                        <ExternalLink className="w-3 h-3" />
+                      </NavLink>
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {roll.supplierName}
+                      {roll.machineName ? ` · ${roll.machineName}` : ''}
+                      {roll.weight ? ` · ${roll.weight} kg` : ''}
+                    </p>
+                    <p className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
+                      <Clock className="w-3 h-3" />
+                      {new Date(roll.createdAt).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
                   </div>
-                ))}
-              </div>
-            )}
-          </Card>
 
-          {/* Atajos de Gestión */}
-          <Card variant="solid" padding="md" className="rounded-xl shadow-none">
-            <h3 className="font-semibold text-slate-900 dark:text-white text-sm mb-3">
-              Atajos Operativos
-            </h3>
-            <div className="space-y-2">
-              <NavLink
-                to="/production"
-                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-primary-500/10 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors"
-              >
-                <span>Gestión de Sábanas de Producción</span>
-                <ArrowUpRight className="w-4 h-4 text-primary-500 shrink-0" />
-              </NavLink>
-              <NavLink
-                to="/suppliers"
-                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-primary-500/10 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors"
-              >
-                <span>Directorio de Clientes / Proveedores</span>
-                <ArrowUpRight className="w-4 h-4 text-primary-500 shrink-0" />
-              </NavLink>
-              <NavLink
-                to="/machines"
-                className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-primary-500/10 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors"
-              >
-                <span>Control de Maquinarias Textil</span>
-                <ArrowUpRight className="w-4 h-4 text-primary-500 shrink-0" />
-              </NavLink>
+                  {onApproveRoll && (
+                    <button
+                      type="button"
+                      disabled={approvingRollId === roll.rollId}
+                      onClick={() => onApproveRoll(roll.rollId, roll.rollNumber)}
+                      className="h-9 px-4 rounded-full bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {approvingRollId === roll.rollId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Check className="w-3.5 h-3.5" />
+                      )}
+                      <span>Aprobar</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            />
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel
+          className="xl:col-span-2"
+          title="Listos para Recojo"
+          subtitle="Aprobados, esperando al cliente"
+          icon={<PackageCheck />}
+          aside={
+            <Badge variant="success" size="sm">
+              {readyForPickupRolls.length}
+            </Badge>
+          }
+        >
+          {isLoading ? (
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full rounded-2xl" />
+              ))}
             </div>
-          </Card>
-        </div>
+          ) : readyForPickupRolls.length === 0 ? (
+            <div className="py-8 text-center">
+              <Truck className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">No hay rollos en espera de recojo</p>
+            </div>
+          ) : (
+            <PreviewList
+              items={readyForPickupRolls}
+              limit={5}
+              getKey={(r) => r.rollId}
+              className="divide-y divide-slate-100 dark:divide-slate-800"
+              title="Listos para Recojo"
+              noun="rollos listos"
+              modalIcon={<PackageCheck className="w-5 h-5" />}
+              renderItem={(roll) => (
+                <div className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                      <span className="font-mono">#{roll.rollNumber}</span>
+                      <span className="font-mono text-[11px] font-normal text-slate-400">{roll.batchNumber}</span>
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{roll.supplierName}</p>
+                  </div>
+                  <span className="font-semibold text-sm tabular-nums text-primary-600 dark:text-primary-400 shrink-0">
+                    {roll.weight ? `${roll.weight} kg` : '-'}
+                  </span>
+                </div>
+              )}
+            />
+          )}
+        </DashboardPanel>
       </div>
+
+      {/* 5. Lotes activos */}
+      <DashboardPanel
+        title="Avance de Lotes Activos"
+        subtitle="Progreso de entregas por orden de trabajo"
+        icon={<Factory />}
+        to="/production"
+      >
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full rounded-lg" />
+            ))}
+          </div>
+        ) : activeBatches.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-400">No hay lotes en curso en este momento.</p>
+        ) : (
+          <>
+            <ActiveBatchesList batches={activeBatches.slice(0, BATCH_PREVIEW)} />
+            {activeBatches.length > BATCH_PREVIEW && (
+              <button
+                type="button"
+                onClick={() => setShowAllBatches(true)}
+                className="mt-3 w-full py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                Ver los {activeBatches.length} lotes
+              </button>
+            )}
+          </>
+        )}
+      </DashboardPanel>
+
+      <Modal
+        isOpen={showAllBatches}
+        onClose={() => setShowAllBatches(false)}
+        size="xl"
+        title="Lotes de Producción Activos"
+        subtitle={`${activeBatches.length} órdenes en tejido o despacho`}
+        icon={<ArrowUpRight className="w-5 h-5" />}
+      >
+        <div className="max-h-[60vh] overflow-y-auto pr-1">
+          <ActiveBatchesList batches={activeBatches} onNavigate={() => setShowAllBatches(false)} />
+        </div>
+      </Modal>
     </div>
   );
 };
