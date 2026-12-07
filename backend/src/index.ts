@@ -16,6 +16,7 @@ import machinesRoutes from './features/machines/machines.routes';
 import suppliersRoutes from './features/suppliers/suppliers.routes';
 import productionRoutes from './features/production/production.routes';
 import dashboardRoutes from './features/dashboard/dashboard.routes';
+import whatsappWebhookRoutes from './features/whatsapp/whatsapp.webhook';
 import { seedDefaultRoles } from './services/roleSeed.service';
 
 // Initialize Express Server & Services
@@ -47,7 +48,14 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(
+  express.json({
+    // Necesario para validar la firma X-Hub-Signature-256 del webhook de WhatsApp
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
@@ -112,6 +120,7 @@ app.use('/machines', machinesRoutes);
 app.use('/suppliers', suppliersRoutes);
 app.use('/production', productionRoutes);
 app.use('/dashboard', dashboardRoutes);
+app.use('/webhooks/whatsapp', whatsappWebhookRoutes);
 
 // Soporte opcional para prefijo /api
 app.use('/api/auth', authRoutes);
@@ -121,6 +130,7 @@ app.use('/api/machines', machinesRoutes);
 app.use('/api/suppliers', suppliersRoutes);
 app.use('/api/production', productionRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/webhooks/whatsapp', whatsappWebhookRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

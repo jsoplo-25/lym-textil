@@ -7,6 +7,15 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
 const port = process.env.PORT || 4000;
 const defaultApiUrl = process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
 
+const ENV_PATH = path.resolve(__dirname, '../../.env');
+
+function readEnv(key: string): string {
+  if (process.env.NODE_ENV !== 'production') {
+    dotenv.config({ path: ENV_PATH, override: true });
+  }
+  return (process.env[key] || '').trim();
+}
+
 export const env = {
   PORT: port,
   NODE_ENV: process.env.NODE_ENV || 'development',
@@ -28,21 +37,49 @@ export const env = {
   SMTP_PASS: process.env.SMTP_PASS || '',
   EMAIL_FROM: process.env.EMAIL_FROM || 'Textiles L&M <no-reply@textileslym.com>',
   CLOUDFLARE_TURNSTILE_SECRET_KEY: process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY || '',
-  // WhatsApp Cloud API (lectura dinámica desde .env)
+  // WhatsApp Cloud API
+  // En desarrollo se relee el .env en cada acceso (cambiar credenciales sin reiniciar).
+  // En producción las variables vienen del entorno del servidor y no se toca el disco.
   get WHATSAPP_API_TOKEN() {
-    dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
-    return process.env.WHATSAPP_API_TOKEN || '';
+    return readEnv('WHATSAPP_API_TOKEN');
   },
   get WHATSAPP_PHONE_NUMBER_ID() {
-    dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
-    return process.env.WHATSAPP_PHONE_NUMBER_ID || '';
+    return readEnv('WHATSAPP_PHONE_NUMBER_ID');
   },
   get WHATSAPP_BUSINESS_ACCOUNT_ID() {
-    dotenv.config({ path: path.resolve(__dirname, '../../.env'), override: true });
-    return process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || '';
+    return readEnv('WHATSAPP_BUSINESS_ACCOUNT_ID');
   },
   get WHATSAPP_API_VERSION() {
-    return process.env.WHATSAPP_API_VERSION || 'v21.0';
+    return readEnv('WHATSAPP_API_VERSION') || 'v23.0';
+  },
+  /** Plantilla aprobada en Meta (categoría Utility) para avisos de hitos. Obligatoria en producción. */
+  get WHATSAPP_TEMPLATE_NAME() {
+    return readEnv('WHATSAPP_TEMPLATE_NAME');
+  },
+  get WHATSAPP_TEMPLATE_LANG() {
+    return readEnv('WHATSAPP_TEMPLATE_LANG') || 'es';
+  },
+  /** Token que tú defines y que Meta devuelve al verificar el webhook. */
+  get WHATSAPP_WEBHOOK_VERIFY_TOKEN() {
+    return readEnv('WHATSAPP_WEBHOOK_VERIFY_TOKEN');
+  },
+  /** App Secret de la app de Meta: valida la firma X-Hub-Signature-256 del webhook. */
+  get WHATSAPP_APP_SECRET() {
+    return readEnv('WHATSAPP_APP_SECRET');
+  },
+  get WHATSAPP_DEFAULT_COUNTRY_CODE() {
+    return readEnv('WHATSAPP_DEFAULT_COUNTRY_CODE') || '51';
   },
 };
 
+if (env.NODE_ENV === 'production') {
+  const insecureDefaults = [
+    !process.env.JWT_SECRET && 'JWT_SECRET',
+    !process.env.JWT_REFRESH_SECRET && 'JWT_REFRESH_SECRET',
+  ].filter(Boolean);
+  if (insecureDefaults.length > 0) {
+    console.warn(
+      `[env] ⚠️ ${insecureDefaults.join(', ')} sin definir en producción: se usan valores por defecto públicos. Define secretos propios.`
+    );
+  }
+}

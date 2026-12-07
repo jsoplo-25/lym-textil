@@ -235,7 +235,7 @@ export interface WhatsAppNotificationLogItem {
   readyKg: number;
   rollsCount: number;
   message: string;
-  status: 'SENT' | 'FAILED' | 'SIMULATED' | 'SKIPPED';
+  status: 'SENT' | 'DELIVERED' | 'READ' | 'FAILED' | 'SIMULATED' | 'SKIPPED';
   responseId?: string | null;
   errorDetails?: string | null;
   createdAt: string;
