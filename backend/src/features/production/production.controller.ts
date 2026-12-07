@@ -1947,8 +1947,7 @@ export class ProductionController {
               '50%',
               '750.00 Kg de 1500.00 Kg',
               '2 rollo(s) (750.00 Kg)',
-              'https://www.lymtextil.com/tracking/TRK-PRUEBA',
-            ])
+            ], 'TRK-PRUEBA')
           : await WhatsAppService.sendTemplateMessage(String(toPhone), 'hello_world', 'en_US');
       } else {
         const testMsg = message || '🧪 ¡Mensaje de prueba exitoso desde Textiles L&M Sistema de Producción!';
