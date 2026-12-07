@@ -1,4 +1,4 @@
-import { env } from '../config/env';
+import { env, getPublicFrontendBase } from '../config/env';
 import { prisma } from '../config/prisma';
 
 export interface WhatsAppSendResult {
@@ -29,7 +29,8 @@ export interface MilestoneTemplateVars {
   percentage: number;
   progressText: string; // "450.00 Kg de 1500.00 Kg"
   readyText: string; // "2 rollo(s) (300.00 Kg)"
-  trackingUrl: string;
+  /** Código de seguimiento: se usa como sufijo del botón "Ver seguimiento" (…/tracking/{{1}}). */
+  trackingCode: string;
 }
 
 interface GraphCallOutcome {
@@ -142,7 +143,9 @@ export class WhatsAppService {
     toPhone: string,
     templateName: string,
     languageCode: string,
-    bodyParams: Array<string | number> = []
+    bodyParams: Array<string | number> = [],
+    /** Sufijo dinámico del botón URL de la plantilla (si la plantilla tiene botón). */
+    buttonUrlSuffix?: string
   ): Promise<WhatsAppSendResult> {
     const cleanedPhone = this.cleanPhoneNumber(toPhone);
     if (!cleanedPhone) return { success: false, error: 'Número de teléfono inválido o vacío.' };
@@ -154,13 +157,27 @@ export class WhatsAppService {
       template: {
         name: templateName,
         language: { code: languageCode },
-        ...(bodyParams.length > 0
+        ...(bodyParams.length > 0 || buttonUrlSuffix
           ? {
               components: [
-                {
-                  type: 'body',
-                  parameters: bodyParams.map((p) => ({ type: 'text', text: sanitizeParam(p) })),
-                },
+                ...(bodyParams.length > 0
+                  ? [
+                      {
+                        type: 'body',
+                        parameters: bodyParams.map((p) => ({ type: 'text', text: sanitizeParam(p) })),
+                      },
+                    ]
+                  : []),
+                ...(buttonUrlSuffix
+                  ? [
+                      {
+                        type: 'button',
+                        sub_type: 'url',
+                        index: '0',
+                        parameters: [{ type: 'text', text: encodeURIComponent(buttonUrlSuffix) }],
+                      },
+                    ]
+                  : []),
               ],
             }
           : {}),
@@ -181,14 +198,13 @@ export class WhatsAppService {
   ): Promise<WhatsAppSendResult> {
     const templateName = env.WHATSAPP_TEMPLATE_NAME;
     if (templateName) {
-      return this.sendTemplateMessage(toPhone, templateName, env.WHATSAPP_TEMPLATE_LANG, [
-        vars.supplierName,
-        vars.batchNumber,
-        `${vars.percentage}%`,
-        vars.progressText,
-        vars.readyText,
-        vars.trackingUrl,
-      ]);
+      return this.sendTemplateMessage(
+        toPhone,
+        templateName,
+        env.WHATSAPP_TEMPLATE_LANG,
+        [vars.supplierName, vars.batchNumber, `${vars.percentage}%`, vars.progressText, vars.readyText],
+        vars.trackingCode
+      );
     }
 
     const result = await this.sendTextMessage(toPhone, text);
@@ -281,14 +297,7 @@ export class WhatsAppService {
       }
 
       // URL oficial de seguimiento para proveedores
-      const rawFrontend =
-        env.FRONTEND_URL &&
-        env.FRONTEND_URL !== '*' &&
-        !env.FRONTEND_URL.includes('localhost') &&
-        !env.FRONTEND_URL.includes('vercel.app')
-          ? env.FRONTEND_URL.split(',')[0].trim().replace(/\/+$/, '')
-          : 'https://www.lymtextil.com';
-      const frontendBase = rawFrontend || 'https://www.lymtextil.com';
+      const frontendBase = getPublicFrontendBase();
       const trackingUrl = `${frontendBase}/tracking/${encodeURIComponent(trackingCode)}`;
 
       // Determinar qué hitos nuevos se han alcanzado (no notificados previamente)
@@ -384,7 +393,7 @@ export class WhatsAppService {
             percentage: highestMilestone,
             progressText: `${accumulatedKg.toFixed(2)} Kg de ${totalFabricKg.toFixed(2)} Kg`,
             readyText: `${readyRollsCount} rollo(s) (${readyKg.toFixed(2)} Kg)`,
-            trackingUrl,
+            trackingCode,
           });
 
           if (sendResult.success) {

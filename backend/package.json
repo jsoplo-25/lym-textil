@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "ts-node prisma/seed.ts",
     "whatsapp:template:create": "ts-node src/scripts/whatsappTemplate.ts create",
+    "whatsapp:template:update": "ts-node src/scripts/whatsappTemplate.ts update",
     "whatsapp:template:status": "ts-node src/scripts/whatsappTemplate.ts status"
   },
   "prisma": {

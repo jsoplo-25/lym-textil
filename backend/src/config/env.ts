@@ -83,3 +83,11 @@ if (env.NODE_ENV === 'production') {
     );
   }
 }
+
+/** Base pública del frontend (para enlaces de seguimiento). Ignora localhost y vercel.app. */
+export function getPublicFrontendBase(): string {
+  const fallback = 'https://www.lymtextil.com';
+  const url = env.FRONTEND_URL;
+  if (!url || url === '*' || url.includes('localhost') || url.includes('vercel.app')) return fallback;
+  return url.split(',')[0].trim().replace(/\/+$/, '') || fallback;
+}
