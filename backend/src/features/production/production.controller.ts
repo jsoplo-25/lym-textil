@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AuthenticatedRequest, ApiResponse } from '../../shared/types';
 import { prisma, ProductionBatch, BatchYarn } from '../../config/prisma';
 import { WhatsAppService } from '../../services/whatsapp.service';
+import { env } from '../../config/env';
 
 /**
  * Cambia el estado del lote por una regla automática y lo deja registrado en la bitácora.
@@ -1938,26 +1939,25 @@ export class ProductionController {
 
       let result;
       if (useTemplate) {
-        result = await WhatsAppService.sendTemplateMessage(String(toPhone), '3p_direct_integration_test_template', 'en_US');
-        if (!result.success) {
-          result = await WhatsAppService.sendTemplateMessage(String(toPhone), 'hello_world', 'en_US');
-        }
+        // Plantilla de hitos con datos de ejemplo si está configurada; si no, hello_world de Meta
+        result = env.WHATSAPP_TEMPLATE_NAME
+          ? await WhatsAppService.sendTemplateMessage(String(toPhone), env.WHATSAPP_TEMPLATE_NAME, env.WHATSAPP_TEMPLATE_LANG, [
+              'Proveedor de prueba',
+              'LOTE-PRUEBA',
+              '50%',
+              '750.00 Kg de 1500.00 Kg',
+              '2 rollo(s) (750.00 Kg)',
+              'https://www.lymtextil.com/tracking/TRK-PRUEBA',
+            ])
+          : await WhatsAppService.sendTemplateMessage(String(toPhone), 'hello_world', 'en_US');
       } else {
         const testMsg = message || '🧪 ¡Mensaje de prueba exitoso desde Textiles L&M Sistema de Producción!';
         result = await WhatsAppService.sendTextMessage(String(toPhone), testMsg);
-
-        // Si falló por ventana de 24h (template requerido), intentamos automáticamente con la plantilla aprobada
-        if (
-          !result.success &&
-          result.error &&
-          (result.error.includes('131047') ||
-            result.error.toLowerCase().includes('template') ||
-            result.error.toLowerCase().includes('24 hour'))
-        ) {
-          result = await WhatsAppService.sendTemplateMessage(String(toPhone), '3p_direct_integration_test_template', 'en_US');
-          if (!result.success) {
-            result = await WhatsAppService.sendTemplateMessage(String(toPhone), 'hello_world', 'en_US');
-          }
+        if (!result.success && WhatsAppService.isWindowClosedError(result.error)) {
+          result = {
+            ...result,
+            error: `${result.error} — Fuera de la ventana de 24 h: usa la opción de plantilla.`,
+          };
         }
       }
 

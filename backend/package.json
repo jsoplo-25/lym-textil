@@ -11,7 +11,9 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "ts-node prisma/seed.ts"
+    "db:seed": "ts-node prisma/seed.ts",
+    "whatsapp:template:create": "ts-node src/scripts/whatsappTemplate.ts create",
+    "whatsapp:template:status": "ts-node src/scripts/whatsappTemplate.ts status"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

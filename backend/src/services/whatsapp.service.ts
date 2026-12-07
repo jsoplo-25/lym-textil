@@ -22,10 +22,30 @@ export interface ThresholdMilestoneCheckResult {
   reason?: string;
 }
 
+/** Parámetros del cuerpo de la plantilla de hitos, en el orden {{1}}..{{6}}. */
+export interface MilestoneTemplateVars {
+  supplierName: string;
+  batchNumber: string;
+  percentage: number;
+  progressText: string; // "450.00 Kg de 1500.00 Kg"
+  readyText: string; // "2 rollo(s) (300.00 Kg)"
+  trackingUrl: string;
+}
+
+interface GraphCallOutcome {
+  ok: boolean;
+  data: any;
+  networkError?: string;
+}
+
+/** Meta rechaza saltos de línea, tabs y más de 4 espacios seguidos en parámetros de plantilla. */
+const sanitizeParam = (value: string | number): string =>
+  String(value).replace(/[\n\t\r]+/g, ' ').replace(/ {5,}/g, '    ').trim() || '-';
+
 export class WhatsAppService {
   /**
-   * Limpia y normaliza el número de teléfono para WhatsApp.
-   * Por defecto para Perú agrega el prefijo 51 si tiene 9 dígitos empezando en 9.
+   * Normaliza el número para WhatsApp. Si es un celular local de 9 dígitos
+   * antepone el código de país por defecto (WHATSAPP_DEFAULT_COUNTRY_CODE, Perú = 51).
    */
   static cleanPhoneNumber(rawPhone: string): string {
     if (!rawPhone) return '';
@@ -33,146 +53,152 @@ export class WhatsAppService {
     if (cleaned.startsWith('+')) {
       cleaned = cleaned.substring(1);
     }
-    // Si tiene 9 dígitos y empieza con 9 (número celular en Perú), anteponer 51
     if (cleaned.length === 9 && cleaned.startsWith('9')) {
-      cleaned = `51${cleaned}`;
+      cleaned = `${env.WHATSAPP_DEFAULT_COUNTRY_CODE}${cleaned}`;
     }
     return cleaned;
   }
 
-  /**
-   * Envía un mensaje de texto mediante la API Cloud de WhatsApp (Meta)
-   */
-  static async sendTextMessage(toPhone: string, text: string): Promise<WhatsAppSendResult> {
-    const cleanedPhone = this.cleanPhoneNumber(toPhone);
-    if (!cleanedPhone) {
-      return { success: false, error: 'Número de teléfono inválido o vacío.' };
-    }
+  static isConfigured(): boolean {
+    return Boolean(env.WHATSAPP_API_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
+  }
 
-    const token = env.WHATSAPP_API_TOKEN?.trim();
-    const phoneId = env.WHATSAPP_PHONE_NUMBER_ID?.trim();
-    const apiVersion = env.WHATSAPP_API_VERSION?.trim() || 'v21.0';
+  /** Meta exige plantilla cuando pasaron más de 24 h desde el último mensaje del cliente. */
+  static isWindowClosedError(error?: string): boolean {
+    if (!error) return false;
+    const e = error.toLowerCase();
+    return error.includes('131047') || e.includes('re-engagement') || e.includes('24 hour') || e.includes('template');
+  }
 
-    // Si aún no se configuran las credenciales en .env, dejamos registro y simulamos sin romper la ejecución
-    if (!token || !phoneId) {
-      console.warn(
-        `[WhatsAppService] Credenciales no configuradas (WHATSAPP_API_TOKEN / WHATSAPP_PHONE_NUMBER_ID). Modo SIMULACIÓN activo para ${cleanedPhone}.`
-      );
-      return {
-        success: true,
-        simulated: true,
-        messageId: `simulated_${Date.now()}`,
-      };
-    }
-
+  /** Llamada única a Graph API /messages (compartida por texto y plantilla). */
+  private static async callMessagesApi(payload: Record<string, unknown>): Promise<GraphCallOutcome> {
+    const url = `https://graph.facebook.com/${env.WHATSAPP_API_VERSION}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
     try {
-      const url = `https://graph.facebook.com/${apiVersion}/${phoneId}/messages`;
       const response = await fetch(url, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${env.WHATSAPP_API_TOKEN}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          recipient_type: 'individual',
-          to: cleanedPhone,
-          type: 'text',
-          text: {
-            preview_url: false,
-            body: text,
-          },
-        }),
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', ...payload }),
+        signal: AbortSignal.timeout(15000),
       });
-
-      const data = (await response.json()) as any;
-
-      if (!response.ok) {
-        if (data?.error?.code === 100 && (cleanedPhone.endsWith('908675224') || String(data?.error?.message).includes('Invalid parameter'))) {
-          return {
-            success: false,
-            error: 'No puedes enviar un WhatsApp al mismo número emisor de la empresa (+51 908 675 224). El proveedor debe tener un número de celular de destino diferente.',
-          };
-        }
-        const message = data?.error?.message || 'Error al enviar mensaje por WhatsApp';
-        const code = data?.error?.code ? ` (Code ${data.error.code})` : '';
-        const subcode = data?.error?.error_subcode ? ` (Subcode ${data.error.error_subcode})` : '';
-        const details = data?.error?.error_data?.details ? ` - ${data.error.error_data.details}` : '';
-        const fullError = `${message}${code}${subcode}${details}`;
-        console.error(`[WhatsAppService] Error en respuesta de Meta API:`, JSON.stringify(data, null, 2));
-        return { success: false, error: fullError };
-      }
-
-      const messageId = data?.messages?.[0]?.id || 'msg_sent_ok';
-      return { success: true, messageId };
+      const data = (await response.json().catch(() => ({}))) as any;
+      return { ok: response.ok, data };
     } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Error desconocido al invocar WhatsApp API';
-      console.error(`[WhatsAppService] Error de conexión:`, errorMsg);
-      return { success: false, error: errorMsg };
+      return {
+        ok: false,
+        data: null,
+        networkError: err instanceof Error ? err.message : 'Error desconocido al invocar WhatsApp API',
+      };
     }
   }
 
+  private static toResult(outcome: GraphCallOutcome, fallbackMsg: string): WhatsAppSendResult {
+    if (outcome.networkError) {
+      console.error('[WhatsAppService] Error de conexión:', outcome.networkError);
+      return { success: false, error: outcome.networkError };
+    }
+    if (!outcome.ok) {
+      const e = outcome.data?.error;
+      const code = e?.code ? ` (Code ${e.code})` : '';
+      const subcode = e?.error_subcode ? ` (Subcode ${e.error_subcode})` : '';
+      const details = e?.error_data?.details ? ` - ${e.error_data.details}` : '';
+      console.error('[WhatsAppService] Error en respuesta de Meta API:', JSON.stringify(outcome.data));
+      return { success: false, error: `${e?.message || fallbackMsg}${code}${subcode}${details}` };
+    }
+    return { success: true, messageId: outcome.data?.messages?.[0]?.id || 'msg_sent_ok' };
+  }
+
   /**
-   * Envía un mensaje con plantilla oficial de WhatsApp (ej. 'hello_world' o plantilla aprobada)
+   * Sin credenciales: en desarrollo se simula; en producción se falla para no marcar
+   * hitos como notificados cuando en realidad no se envió nada.
    */
+  private static notConfiguredResult(cleanedPhone: string): WhatsAppSendResult {
+    if (env.NODE_ENV === 'production') {
+      console.error('[WhatsAppService] WHATSAPP_API_TOKEN / WHATSAPP_PHONE_NUMBER_ID no configurados en producción.');
+      return { success: false, error: 'WhatsApp no está configurado en el servidor.' };
+    }
+    console.warn(`[WhatsAppService] Credenciales no configuradas. Modo SIMULACIÓN para ${cleanedPhone}.`);
+    return { success: true, simulated: true, messageId: `simulated_${Date.now()}` };
+  }
+
+  /** Mensaje de texto libre (solo llega dentro de la ventana de 24 h del cliente). */
+  static async sendTextMessage(toPhone: string, text: string): Promise<WhatsAppSendResult> {
+    const cleanedPhone = this.cleanPhoneNumber(toPhone);
+    if (!cleanedPhone) return { success: false, error: 'Número de teléfono inválido o vacío.' };
+    if (!this.isConfigured()) return this.notConfiguredResult(cleanedPhone);
+
+    const outcome = await this.callMessagesApi({
+      to: cleanedPhone,
+      type: 'text',
+      text: { preview_url: false, body: text },
+    });
+    return this.toResult(outcome, 'Error al enviar mensaje por WhatsApp');
+  }
+
+  /** Plantilla aprobada de Meta, con parámetros opcionales para el cuerpo ({{1}}, {{2}}…). */
   static async sendTemplateMessage(
     toPhone: string,
-    templateName: string = 'hello_world',
-    languageCode: string = 'en_US'
+    templateName: string,
+    languageCode: string,
+    bodyParams: Array<string | number> = []
   ): Promise<WhatsAppSendResult> {
     const cleanedPhone = this.cleanPhoneNumber(toPhone);
-    if (!cleanedPhone) {
-      return { success: false, error: 'Número de teléfono inválido o vacío.' };
+    if (!cleanedPhone) return { success: false, error: 'Número de teléfono inválido o vacío.' };
+    if (!this.isConfigured()) return this.notConfiguredResult(cleanedPhone);
+
+    const outcome = await this.callMessagesApi({
+      to: cleanedPhone,
+      type: 'template',
+      template: {
+        name: templateName,
+        language: { code: languageCode },
+        ...(bodyParams.length > 0
+          ? {
+              components: [
+                {
+                  type: 'body',
+                  parameters: bodyParams.map((p) => ({ type: 'text', text: sanitizeParam(p) })),
+                },
+              ],
+            }
+          : {}),
+      },
+    });
+    return this.toResult(outcome, 'Error al enviar plantilla WhatsApp');
+  }
+
+  /**
+   * Aviso de hito. Con WHATSAPP_TEMPLATE_NAME usa siempre la plantilla aprobada
+   * (única vía válida para iniciar conversación con un proveedor). Sin ella intenta
+   * texto libre y, si la ventana de 24 h está cerrada, devuelve un error explicativo.
+   */
+  static async sendMilestoneNotification(
+    toPhone: string,
+    text: string,
+    vars: MilestoneTemplateVars
+  ): Promise<WhatsAppSendResult> {
+    const templateName = env.WHATSAPP_TEMPLATE_NAME;
+    if (templateName) {
+      return this.sendTemplateMessage(toPhone, templateName, env.WHATSAPP_TEMPLATE_LANG, [
+        vars.supplierName,
+        vars.batchNumber,
+        `${vars.percentage}%`,
+        vars.progressText,
+        vars.readyText,
+        vars.trackingUrl,
+      ]);
     }
 
-    const token = env.WHATSAPP_API_TOKEN?.trim();
-    const phoneId = env.WHATSAPP_PHONE_NUMBER_ID?.trim();
-    const apiVersion = env.WHATSAPP_API_VERSION?.trim() || 'v21.0';
-
-    if (!token || !phoneId) {
+    const result = await this.sendTextMessage(toPhone, text);
+    if (!result.success && this.isWindowClosedError(result.error)) {
       return {
-        success: true,
-        simulated: true,
-        messageId: `simulated_${Date.now()}`,
+        success: false,
+        error: `${result.error} — Falta configurar WHATSAPP_TEMPLATE_NAME con una plantilla aprobada en Meta para escribir a proveedores fuera de la ventana de 24 h.`,
       };
     }
-
-    try {
-      const url = `https://graph.facebook.com/${apiVersion}/${phoneId}/messages`;
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: cleanedPhone,
-          type: 'template',
-          template: {
-            name: templateName,
-            language: {
-              code: languageCode,
-            },
-          },
-        }),
-      });
-
-      const data = (await response.json()) as any;
-
-      if (!response.ok) {
-        const message = data?.error?.message || 'Error al enviar plantilla WhatsApp';
-        const code = data?.error?.code ? ` (Code ${data.error.code})` : '';
-        const details = data?.error?.error_data?.details ? ` - ${data.error.error_data.details}` : '';
-        return { success: false, error: `${message}${code}${details}` };
-      }
-
-      const messageId = data?.messages?.[0]?.id || 'msg_sent_ok';
-      return { success: true, messageId };
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : 'Error desconocido al invocar WhatsApp API';
-      return { success: false, error: errorMsg };
-    }
+    return result;
   }
 
   /**
@@ -276,12 +302,32 @@ export class WhatsAppService {
         const highestMilestone = pendingMilestones[pendingMilestones.length - 1];
         const skippedMilestones = pendingMilestones.slice(0, -1);
 
-        // Marcar hitos saltados como notificados sin enviar mensaje
+        // Reservar los hitos de forma atómica ANTES de enviar: si otra petición concurrente
+        // (updateRoll / approveRoll) ya reservó este hito, no se envía el mensaje dos veces.
+        const claim = await prisma.productionBatch.updateMany({
+          where: { id: batch.id, NOT: { notifiedMilestones: { has: highestMilestone } } },
+          data: { notifiedMilestones: { push: [...skippedMilestones, highestMilestone] } },
+        });
+        if (claim.count === 0) {
+          return {
+            checked: true,
+            batchNumber: batch.batchNumber,
+            totalFabricKg,
+            readyRollsCount,
+            readyKg: parseFloat(readyKg.toFixed(2)),
+            accumulatedKg: parseFloat(accumulatedKg.toFixed(2)),
+            percentage: currentPercentage,
+            notifiedMilestones: notifiedList,
+            newlyNotified: [],
+            reason: `El hito ${highestMilestone}% ya fue notificado por otro proceso.`,
+          };
+        }
+
+        // Hitos saltados: quedan registrados como notificados sin enviar mensaje
         for (const skipped of skippedMilestones) {
           notifiedList.push(skipped);
           newlyNotified.push(skipped);
 
-          // Registrar en bitácora que se saltó (sin enviar)
           try {
             await prisma.whatsAppNotificationLog.create({
               data: {
@@ -323,6 +369,7 @@ export class WhatsAppService {
         ].join('\n');
 
         let sendStatus = 'SENT';
+        let delivered = false;
         let responseId: string | undefined = undefined;
         let errorDetails: string | undefined = undefined;
 
@@ -331,29 +378,45 @@ export class WhatsAppService {
           errorDetails = 'El proveedor no tiene número de teléfono / WhatsApp registrado en su ficha.';
           errors.push(`Hito ${highestMilestone}%: Proveedor sin teléfono registrado.`);
         } else {
-          let sendResult = await this.sendTextMessage(supplierPhone, message);
-
-          // Si falla porque han pasado más de 24h desde el último mensaje del cliente, Meta exige plantilla:
-          if (
-            !sendResult.success &&
-            sendResult.error &&
-            (sendResult.error.includes('131047') ||
-              sendResult.error.toLowerCase().includes('template') ||
-              sendResult.error.toLowerCase().includes('24 hour'))
-          ) {
-            console.log('[WhatsAppService] Ventana de 24h cerrada. Reintentando con plantilla aprobada...');
-            sendResult = await this.sendTemplateMessage(supplierPhone, '3p_direct_integration_test_template', 'en_US');
-          }
+          const sendResult = await this.sendMilestoneNotification(supplierPhone, message, {
+            supplierName,
+            batchNumber: batch.batchNumber,
+            percentage: highestMilestone,
+            progressText: `${accumulatedKg.toFixed(2)} Kg de ${totalFabricKg.toFixed(2)} Kg`,
+            readyText: `${readyRollsCount} rollo(s) (${readyKg.toFixed(2)} Kg)`,
+            trackingUrl,
+          });
 
           if (sendResult.success) {
             sendStatus = sendResult.simulated ? 'SIMULATED' : 'SENT';
             responseId = sendResult.messageId;
             newlyNotified.push(highestMilestone);
             notifiedList.push(highestMilestone);
+            delivered = true;
           } else {
             sendStatus = 'FAILED';
             errorDetails = sendResult.error || 'Error al enviar por WhatsApp';
             errors.push(`Hito ${highestMilestone}%: ${errorDetails}`);
+          }
+        }
+
+        // Si no se pudo enviar, liberar la reserva del hito para reintentarlo en el próximo evento
+        if (!delivered) {
+          try {
+            const fresh = await prisma.productionBatch.findUnique({
+              where: { id: batch.id },
+              select: { notifiedMilestones: true },
+            });
+            await prisma.productionBatch.update({
+              where: { id: batch.id },
+              data: {
+                notifiedMilestones: {
+                  set: (fresh?.notifiedMilestones ?? []).filter((m: number) => m !== highestMilestone),
+                },
+              },
+            });
+          } catch (releaseErr: unknown) {
+            console.error('[WhatsAppService] Error al liberar reserva de hito:', releaseErr);
           }
         }
 
@@ -378,16 +441,6 @@ export class WhatsAppService {
         } catch (logErr: unknown) {
           console.error('[WhatsAppService] Error al guardar log de WhatsApp:', logErr);
         }
-      }
-
-      // Si se notificaron nuevos hitos, actualizar el array notifiedMilestones en la base de datos
-      if (newlyNotified.length > 0) {
-        await prisma.productionBatch.update({
-          where: { id: batch.id },
-          data: {
-            notifiedMilestones: notifiedList,
-          },
-        });
       }
 
       return {

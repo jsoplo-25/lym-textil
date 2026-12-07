@@ -141,6 +141,8 @@ export const WhatsAppLogsModal: React.FC<WhatsAppLogsModalProps> = ({
           <div className="space-y-3">
             {logs.filter((l) => l.status !== 'SKIPPED').map((log) => {
               const isSent = log.status === 'SENT';
+              const isDelivered = log.status === 'DELIVERED';
+              const isRead = log.status === 'READ';
               const isSimulated = log.status === 'SIMULATED';
               const isFailed = log.status === 'FAILED';
 
@@ -162,7 +164,12 @@ export const WhatsAppLogsModal: React.FC<WhatsAppLogsModalProps> = ({
                     <div className="flex items-center gap-2">
                       {isSent && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success-100 dark:bg-success-950/60 text-success-700 dark:text-success-400 border border-success-300 dark:border-success-800">
-                          <CheckCircle2 className="w-3 h-3" /> Enviado (Meta API)
+                          <CheckCircle2 className="w-3 h-3" /> Enviado (pendiente de entrega)
+                        </span>
+                      )}
+                      {(isDelivered || isRead) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-success-100 dark:bg-success-950/60 text-success-700 dark:text-success-400 border border-success-300 dark:border-success-800">
+                          <CheckCircle2 className="w-3 h-3" /> {isRead ? 'Leído' : 'Entregado'}
                         </span>
                       )}
                       {isSimulated && (
