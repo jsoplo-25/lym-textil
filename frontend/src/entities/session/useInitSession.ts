@@ -5,6 +5,13 @@ import { setInitialized, logout } from './sessionSlice';
 import type { RootState } from '../../app/store';
 import { isSessionTimedOut, clearStoredSession } from '../../shared/lib/utils';
 
+/** Rutas públicas: nunca deben redirigir al login (ej. enlaces de seguimiento enviados por WhatsApp). */
+const isPublicPath = (pathname: string): boolean =>
+  pathname === '/' ||
+  pathname.startsWith('/login') ||
+  pathname.startsWith('/tracking') ||
+  pathname.startsWith('/seguimiento');
+
 export const useInitSession = () => {
   const dispatch = useDispatch();
   const isInitialized = useSelector((state: RootState) => state.session.isInitialized);
@@ -19,7 +26,8 @@ export const useInitSession = () => {
         if (isMounted) {
           dispatch(logout());
           dispatch(setInitialized({ isAuthenticated: false }));
-          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+          // Solo expulsar al login desde rutas privadas; en rutas públicas se limpia la sesión y se continúa
+          if (typeof window !== 'undefined' && !isPublicPath(window.location.pathname)) {
             window.location.href = '/login?reason=timeout';
           }
         }

@@ -293,31 +293,35 @@ export const WelcomePortalPage: React.FC = () => {
 
           {/* Buscador Central Directo */}
           <form onSubmit={handleSearchSubmit} className="relative max-w-xl mx-auto pt-3">
-            <div className="relative flex flex-col sm:flex-row sm:items-center shadow-xl dark:shadow-2xl rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/90 backdrop-blur-md focus-within:ring-2 focus-within:ring-primary-500/30 focus-within:border-primary-500 transition-all">
-              <div className="absolute left-4 top-[1.15rem] sm:static sm:pl-4 text-slate-400 pointer-events-none">
-                <Search className="w-5 h-5" />
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1 shadow-xl dark:shadow-2xl rounded-3xl sm:rounded-full overflow-hidden border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/90 backdrop-blur-md focus-within:ring-2 focus-within:ring-primary-500/30 focus-within:border-primary-500 transition-all p-1.5">
+              <div className="flex items-center flex-1 min-w-0 gap-2.5 pl-3.5 pr-1">
+                <Search className="w-5 h-5 text-slate-400 shrink-0 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Código TRK-… o N° de lote"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="flex-1 min-w-0 py-3 sm:py-3.5 bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 placeholder:normal-case placeholder:font-semibold placeholder:tracking-normal outline-none uppercase font-mono tracking-wide truncate"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    title="Limpiar búsqueda"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Ingresa Código (ej. TRK-8F3A2B) o N° de Lote"
-                className="w-full min-w-0 pl-12 pr-3.5 sm:px-3.5 py-4 bg-transparent text-sm font-bold text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none uppercase font-mono tracking-wider"
-              />
-              {searchInput && (
-                <button
-                  type="button"
-                  onClick={handleClearSearch}
-                  className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer mr-1"
-                  title="Limpiar búsqueda"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-              )}
               <button
                 type="submit"
                 disabled={isLoading || !searchInput.trim()}
-                className="m-1.5 sm:ml-0 sm:mr-1.5 px-6 py-3 rounded-full justify-center bg-primary-600 hover:bg-primary-500 active:scale-95 text-white font-extrabold text-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-primary-600/25 shrink-0"
+                className="px-6 py-3 rounded-full justify-center bg-primary-600 hover:bg-primary-500 active:scale-95 text-white font-extrabold text-xs transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-primary-600/25 shrink-0"
               >
                 {isLoading ? (
                   <span>Consultando...</span>
@@ -585,7 +589,93 @@ export const WelcomePortalPage: React.FC = () => {
                   Aún no se han registrado rollos en este lote.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                {/* Móvil: una tarjeta por rollo */}
+                <div className="md:hidden space-y-3">
+                  {trackingData.rolls.map((roll) => (
+                    <div
+                      key={roll.id}
+                      className={`rounded-2xl border p-4 space-y-3 ${
+                        roll.status === 'READY_FOR_PICKUP'
+                          ? 'bg-primary-50/60 dark:bg-primary-500/5 border-primary-200 dark:border-primary-500/30'
+                          : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-black text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-950">
+                          Rollo {roll.rollNumber}
+                        </span>
+                        {getStatusBadge(roll.status)}
+                      </div>
+
+                      <p className="font-mono font-extrabold text-2xl text-primary-600 dark:text-primary-400 tabular-nums">
+                        {roll.weight !== null && roll.weight !== undefined ? (
+                          `${formatDecimal(roll.weight)} Kg`
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500 italic text-base font-medium">Sin pesar</span>
+                        )}
+                      </p>
+
+                      <dl className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="min-w-0">
+                          <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Inicio</dt>
+                          <dd className="mt-0.5 font-mono text-slate-700 dark:text-slate-200">
+                            {roll.startDate ? (
+                              <>
+                                {formatLocalDate(roll.startDate)}
+                                {roll.startTime && <span className="block text-[11px] text-slate-400">{roll.startTime}</span>}
+                              </>
+                            ) : (
+                              '-'
+                            )}
+                          </dd>
+                        </div>
+                        <div className="min-w-0">
+                          <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Término</dt>
+                          <dd className="mt-0.5 font-mono text-slate-700 dark:text-slate-200">
+                            {roll.endDate ? (
+                              <>
+                                {formatLocalDate(roll.endDate)}
+                                {roll.endTime && <span className="block text-[11px] text-slate-400">{roll.endTime}</span>}
+                              </>
+                            ) : (
+                              '-'
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      {roll.observations && (
+                        <p className="text-xs text-slate-600 dark:text-slate-400 break-words pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                          <span className="font-bold text-slate-500">Obs.: </span>
+                          {roll.observations}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+
+                  <div className="rounded-2xl bg-slate-100 dark:bg-slate-800/70 p-4 space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        Total ({trackingData.totalRolls} rollos)
+                      </span>
+                      <span className="font-mono font-black text-lg text-primary-600 dark:text-primary-400 tabular-nums">
+                        {formatDecimal(trackingData.totalWeight)} Kg
+                      </span>
+                    </div>
+                    {trackingData.totalFabricKg && trackingData.totalFabricKg > 0 && (
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        Meta: {formatDecimal(trackingData.totalFabricKg)} Kg ({formatDecimal(trackingData.progressPercent, 1)}%)
+                        {trackingData.remainingKg !== null && trackingData.remainingKg !== undefined && trackingData.remainingKg > 0
+                          ? ` • Faltan: ${formatDecimal(trackingData.remainingKg)} Kg`
+                          : ' • Meta alcanzada'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Tablet / escritorio: tabla */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full min-w-[640px] text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40">
@@ -680,6 +770,7 @@ export const WelcomePortalPage: React.FC = () => {
                     </tfoot>
                   </table>
                 </div>
+                </>
               )}
             </div>
           </div>

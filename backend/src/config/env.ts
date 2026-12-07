@@ -84,10 +84,19 @@ if (env.NODE_ENV === 'production') {
   }
 }
 
-/** Base pública del frontend (para enlaces de seguimiento). Ignora localhost y vercel.app. */
+/**
+ * Base pública del frontend para los enlaces de seguimiento (mensaje y botón de WhatsApp).
+ * Prioridad: FRONTEND_PUBLIC_URL (explícita) → primer valor de FRONTEND_URL → www.lymtextil.com.
+ * Si usas un dominio propio en Vercel, define FRONTEND_PUBLIC_URL con ese dominio exacto.
+ */
 export function getPublicFrontendBase(): string {
   const fallback = 'https://www.lymtextil.com';
-  const url = env.FRONTEND_URL;
-  if (!url || url === '*' || url.includes('localhost') || url.includes('vercel.app')) return fallback;
-  return url.split(',')[0].trim().replace(/\/+$/, '') || fallback;
+  const clean = (u: string) => u.split(',')[0].trim().replace(/\/+$/, '');
+
+  const explicit = clean(readEnv('FRONTEND_PUBLIC_URL'));
+  if (/^https:\/\//i.test(explicit)) return explicit;
+
+  const url = clean(env.FRONTEND_URL || '');
+  if (!/^https:\/\//i.test(url) || url.includes('localhost')) return fallback;
+  return url;
 }
