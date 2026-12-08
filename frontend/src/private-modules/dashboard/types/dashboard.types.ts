@@ -15,7 +15,6 @@ export interface DashboardMetrics {
     totalRolls: number;
     totalWeightKg: number;
     rollsByStatus: {
-      registered: number;
       inPreparation: number;
       readyForApproval: number;
       readyForPickup: number;

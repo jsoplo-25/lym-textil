@@ -172,7 +172,7 @@ model ProductionRoll {
   endOperatorRel  User?           @relation("RollEndOperator", fields: [endOperatorId], references: [id], onDelete: SetNull)
   endOperator     String?         @map("end_operator")
   weight          Float?
-  status          String          @default("REGISTERED") // REGISTERED, IN_PREPARATION, READY_FOR_APPROVAL, READY_FOR_PICKUP, DELIVERED
+  status          String          @default("IN_PREPARATION") // IN_PREPARATION, READY_FOR_APPROVAL, READY_FOR_PICKUP, DELIVERED (REGISTERED retirado; filas antiguas se tratan como IN_PREPARATION)
   observations    String?
   createdAt       DateTime        @default(now()) @map("created_at")
   updatedAt       DateTime        @updatedAt @map("updated_at")

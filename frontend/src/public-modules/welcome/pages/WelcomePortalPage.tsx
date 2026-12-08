@@ -177,19 +177,11 @@ export const WelcomePortalPage: React.FC = () => {
             En control de calidad
           </span>
         );
-      case 'IN_PREPARATION':
+      default:
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30">
             <Clock className="w-3.5 h-3.5" />
             En preparación
-          </span>
-        );
-      case 'REGISTERED':
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <Layers className="w-3.5 h-3.5" />
-            Registrado
           </span>
         );
     }
@@ -494,21 +486,11 @@ export const WelcomePortalPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* 4 Métricas de Estado de Rollos */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 sm:p-4 min-w-0 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    1. Registrados
-                  </span>
-                  <p className="text-2xl font-black font-mono text-slate-900 dark:text-white">
-                    {trackingData.counts.registered}
-                  </p>
-                  <p className="text-[10px] text-slate-400">Ingresados en sistema</p>
-                </div>
-
+              {/* 3 Métricas de Estado de Rollos */}
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3">
                 <div className="p-3 sm:p-4 min-w-0 rounded-2xl bg-accent-500/10 border border-accent-500/20 dark:border-accent-500/30 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-accent-700 dark:text-accent-300">
-                    2. En Preparación
+                    1. En Preparación
                   </span>
                   <p className="text-2xl font-black font-mono text-accent-800 dark:text-accent-200">
                     {trackingData.counts.inPreparation}
@@ -518,7 +500,7 @@ export const WelcomePortalPage: React.FC = () => {
 
                 <div className="p-3 sm:p-4 min-w-0 rounded-2xl bg-primary-500/10 dark:bg-primary-500/15 border border-primary-500/25 dark:border-primary-500/40 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-primary-700 dark:text-primary-300">
-                    3. Listos para Recojo
+                    2. Listos para Recojo
                   </span>
                   <p className="text-2xl font-black font-mono text-primary-700 dark:text-primary-300">
                     {trackingData.counts.readyForPickup}
@@ -532,7 +514,7 @@ export const WelcomePortalPage: React.FC = () => {
 
                 <div className="p-3 sm:p-4 min-w-0 rounded-2xl bg-purple-500/10 border border-purple-500/20 dark:border-purple-500/30 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300">
-                    4. Entregados
+                    3. Entregados
                   </span>
                   <p className="text-2xl font-black font-mono text-purple-800 dark:text-purple-200">
                     {trackingData.counts.delivered}

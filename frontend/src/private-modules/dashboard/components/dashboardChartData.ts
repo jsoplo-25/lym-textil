@@ -1,7 +1,6 @@
 import type { DashboardMetrics } from '../types/dashboard.types';
 
 const STATUS_ORDER = [
-  { key: 'registered', label: 'Registrados', color: '#94A3B8' },
   { key: 'inPreparation', label: 'En preparación', color: '#8DBDE6' },
   { key: 'readyForApproval', label: 'Por aprobar', color: '#EAB233' },
   { key: 'readyForPickup', label: 'Listos recojo', color: '#3B87CB' },

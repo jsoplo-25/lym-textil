@@ -22,7 +22,6 @@ interface RollModalProps {
 }
 
 export const ROLL_STATUS_OPTIONS: SelectOption[] = [
-  { value: 'REGISTERED', label: 'Registrado' },
   { value: 'IN_PREPARATION', label: 'En preparación' },
   { value: 'READY_FOR_APPROVAL', label: 'Listo para aprobar' },
   { value: 'READY_FOR_PICKUP', label: 'Listo para recojo' },

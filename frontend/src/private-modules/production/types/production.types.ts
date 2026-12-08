@@ -48,7 +48,7 @@ export interface UpdateYarnDTO {
 }
 
 export type RollStatus =
-  | 'REGISTERED' // Registrado (por default al crear)
+  | 'REGISTERED' // @deprecated: estado retirado; los rollos antiguos se muestran como En preparación
   | 'IN_PREPARATION' // En preparación
   | 'READY_FOR_APPROVAL' // Listo para aprobar (esperando visto bueno del Asistente o Administrador)
   | 'READY_FOR_PICKUP' // Listo para recojo
@@ -164,7 +164,6 @@ export interface BatchTrackingData {
   totalRolls: number;
   totalWeight: number;
   counts: {
-    registered: number;
     inPreparation: number;
     readyForApproval?: number;
     readyForPickup: number;
@@ -272,3 +271,7 @@ export interface UpdateRollDTO {
   status?: RollStatus;
   observations?: string;
 }
+
+/** Los rollos antiguos en 'REGISTERED' (estado retirado) o sin estado se tratan como En preparación. */
+export const normalizeRollStatus = (status?: RollStatus | null): Exclude<RollStatus, 'REGISTERED'> =>
+  !status || status === 'REGISTERED' ? 'IN_PREPARATION' : status;

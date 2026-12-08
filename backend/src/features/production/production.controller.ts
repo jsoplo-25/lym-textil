@@ -38,6 +38,12 @@ async function generateUniqueTrackingCode(): Promise<string> {
   return `TRK-${Date.now().toString(36).toUpperCase()}`;
 }
 
+/** 'REGISTERED' ya no existe como estado de rollo: los rollos nacen y se tratan como 'IN_PREPARATION'. */
+function normalizeRollStatus(status: unknown): string | undefined {
+  if (status === undefined || status === null || status === '') return undefined;
+  return status === 'REGISTERED' ? 'IN_PREPARATION' : String(status);
+}
+
 function parseBatchDate(dateVal: unknown): Date | null {
   if (!dateVal) return null;
   if (typeof dateVal === 'string') {
@@ -804,9 +810,10 @@ export class ProductionController {
         endOperator,
         endOperatorId,
         weight,
-        status,
+        status: rawStatus,
         observations,
       } = req.body;
+      const status = normalizeRollStatus(rawStatus);
 
       if (!rollNumber || typeof rollNumber !== 'string' || !rollNumber.trim()) {
         res.status(400).json({ success: false, error: 'El número de rollo es obligatorio.' });
@@ -941,7 +948,7 @@ export class ProductionController {
           endOperatorId: resolvedEndOperator?.id || null,
           endOperator: resolvedEndOperator?.name || (endOperator ? String(endOperator).trim() : null),
           weight: parsedWeight,
-          status: status || 'REGISTERED',
+          status: status || 'IN_PREPARATION',
           observations: observations ? String(observations).trim() : null,
         },
       });
@@ -984,9 +991,10 @@ export class ProductionController {
         endOperator,
         endOperatorId,
         weight,
-        status,
+        status: rawStatus,
         observations,
       } = req.body;
+      const status = normalizeRollStatus(rawStatus);
 
       const existingRoll = await prisma.productionRoll.findUnique({
         where: { id: rollId },
@@ -1197,15 +1205,6 @@ export class ProductionController {
           });
           return;
         }
-
-        // Bloqueo de retroceso: de En preparación no puede volver a Registrado
-        if (existingRoll.status === 'IN_PREPARATION' && status === 'REGISTERED') {
-          res.status(403).json({
-            success: false,
-            error: 'No se puede retroceder un rollo en preparación a estado registrado.',
-          });
-          return;
-        }
       }
 
       // Regla de negocio: Para cambiar de estado a "Listo para recojo" (READY_FOR_PICKUP)
@@ -1266,7 +1265,6 @@ export class ProductionController {
       // Verificación y actualización automática del estado del lote:
       if (status !== undefined && status !== existingRoll.status) {
         const statusMap: Record<string, string> = {
-          REGISTERED: 'Registrado',
           IN_PREPARATION: 'En Preparación / Tejido',
           READY_FOR_APPROVAL: 'Por Aprobar (Visto Bueno)',
           READY_FOR_PICKUP: 'Listo para Recojo',
@@ -1811,8 +1809,10 @@ export class ProductionController {
 
       const totalRolls = batch.rolls.length;
       const totalWeight = batch.rolls.reduce((sum, r) => sum + (r.weight || 0), 0);
-      const registeredCount = batch.rolls.filter((r) => !r.status || r.status === 'REGISTERED').length;
-      const inPrepCount = batch.rolls.filter((r) => r.status === 'IN_PREPARATION').length;
+      // Los rollos antiguos en 'REGISTERED' (estado retirado) cuentan como En preparación
+      const inPrepCount = batch.rolls.filter(
+        (r) => !r.status || r.status === 'REGISTERED' || r.status === 'IN_PREPARATION'
+      ).length;
       const readyForApprovalCount = batch.rolls.filter((r) => r.status === 'READY_FOR_APPROVAL').length;
       const readyPickupRolls = batch.rolls.filter((r) => r.status === 'READY_FOR_PICKUP');
       const deliveredRolls = batch.rolls.filter((r) => r.status === 'DELIVERED');
@@ -1868,7 +1868,6 @@ export class ProductionController {
           totalRolls,
           totalWeight: parseFloat(totalWeight.toFixed(2)),
           counts: {
-            registered: registeredCount,
             inPreparation: inPrepCount,
             readyForApproval: readyForApprovalCount,
             readyForPickup: readyPickupCount,

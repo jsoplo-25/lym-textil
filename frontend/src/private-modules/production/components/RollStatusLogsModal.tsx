@@ -148,12 +148,7 @@ const TimelineStep: React.FC<TimelineStepProps> = ({
 
 const getStatusBadge = (status?: RollStatus) => {
   switch (status) {
-    case 'REGISTERED':
-      return {
-        label: 'Registrado',
-        bg: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20',
-        dot: 'bg-slate-500',
-      };
+    case 'REGISTERED': // estado retirado: se muestra como En preparación
     case 'IN_PREPARATION':
       return {
         label: 'En Preparación / Tejido',

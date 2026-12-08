@@ -12,7 +12,6 @@ export interface DashboardMetrics {
     totalRolls: number;
     totalWeightKg: number;
     rollsByStatus: {
-      registered: number;
       inPreparation: number;
       readyForApproval: number;
       readyForPickup: number;
@@ -140,7 +139,6 @@ export class DashboardController {
       let totalRolls = 0;
       let totalWeightKg = 0;
       const rollsByStatus = {
-        registered: 0,
         inPreparation: 0,
         readyForApproval: 0,
         readyForPickup: 0,
@@ -152,9 +150,9 @@ export class DashboardController {
           totalRolls++;
           if (r.weight) totalWeightKg += r.weight;
 
-          const st = r.status || 'REGISTERED';
-          if (st === 'REGISTERED') rollsByStatus.registered++;
-          else if (st === 'IN_PREPARATION') rollsByStatus.inPreparation++;
+          // 'REGISTERED' es un estado retirado: los rollos antiguos cuentan como En preparación
+          const st = r.status && r.status !== 'REGISTERED' ? r.status : 'IN_PREPARATION';
+          if (st === 'IN_PREPARATION') rollsByStatus.inPreparation++;
           else if (st === 'READY_FOR_APPROVAL') rollsByStatus.readyForApproval++;
           else if (st === 'READY_FOR_PICKUP') rollsByStatus.readyForPickup++;
           else if (st === 'DELIVERED') rollsByStatus.delivered++;

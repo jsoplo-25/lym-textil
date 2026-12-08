@@ -1,4 +1,5 @@
 import type { ProductionBatch, BatchStatus, RollStatus } from '../types/production.types';
+import { normalizeRollStatus } from '../types/production.types';
 import { formatLocalDate } from '../../../shared/lib/utils';
 import { formatDecimal } from '../../../shared/lib/format';
 
@@ -14,7 +15,7 @@ const BATCH_STATUS_LABELS: Record<string, string> = {
 };
 
 const ROLL_STATUS_LABELS: Record<RollStatus, string> = {
-  REGISTERED: 'Registrado',
+  REGISTERED: 'En preparación',
   IN_PREPARATION: 'En preparación',
   READY_FOR_APPROVAL: 'Listo para aprobar',
   READY_FOR_PICKUP: 'Listo para recojo',
@@ -41,7 +42,7 @@ export async function exportBatchToExcel(batch: ProductionBatch): Promise<void> 
   const totalWeight = rolls.reduce((sum, r) => sum + (r.weight || 0), 0);
   const avgWeight = rolls.length > 0 ? totalWeight / rolls.length : 0;
   const countByStatus = (status: RollStatus) =>
-    rolls.filter((r) => (r.status || 'REGISTERED') === status).length;
+    rolls.filter((r) => normalizeRollStatus(r.status) === status).length;
 
   // ── Hoja 1: Resumen del lote ──
   const summary = workbook.addWorksheet('Lote');
@@ -66,7 +67,6 @@ export async function exportBatchToExcel(batch: ProductionBatch): Promise<void> 
     ['Total rollos', rolls.length],
     ['Peso total (Kg)', Number(totalWeight.toFixed(2))],
     ['Peso promedio (Kg)', Number(avgWeight.toFixed(2))],
-    ['Rollos registrados', countByStatus('REGISTERED')],
     ['Rollos en preparación', countByStatus('IN_PREPARATION')],
     ['Rollos por aprobar', countByStatus('READY_FOR_APPROVAL')],
     ['Rollos listos para recojo', countByStatus('READY_FOR_PICKUP')],
@@ -119,7 +119,7 @@ export async function exportBatchToExcel(batch: ProductionBatch): Promise<void> 
   rolls.forEach((r) => {
     sheet.addRow({
       roll: r.rollNumber,
-      status: ROLL_STATUS_LABELS[r.status || 'REGISTERED'],
+      status: ROLL_STATUS_LABELS[normalizeRollStatus(r.status)],
       startOp: r.startOperator || '-',
       startDate: dateOrDash(r.startDate),
       startTime: r.startTime || '-',

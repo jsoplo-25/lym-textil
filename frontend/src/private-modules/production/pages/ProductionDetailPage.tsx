@@ -38,6 +38,7 @@ import type {
   BatchStatus,
   RollStatus,
 } from '../types/production.types';
+import { normalizeRollStatus } from '../types/production.types';
 import { RollModal, ROLL_STATUS_OPTIONS } from '../components/RollModal';
 import { FinishRollModal } from '../components/FinishRollModal';
 import { ProductionBatchModal } from '../components/ProductionBatchModal';
@@ -500,8 +501,8 @@ export const ProductionDetailPage: React.FC = () => {
   const batchProgressPercent = targetBatchKg !== null ? (totalWeight / targetBatchKg) * 100 : 0;
   const remainingBatchKg = targetBatchKg !== null ? Math.max(0, targetBatchKg - totalWeight) : null;
   const isBatchGoalReached = targetBatchKg !== null && totalWeight >= targetBatchKg - 0.001;
-  const registeredRollsCount = rolls.filter((r) => !r.status || r.status === 'REGISTERED').length;
-  const prepRollsCount = rolls.filter((r) => r.status === 'IN_PREPARATION').length;
+  // Los rollos antiguos en 'REGISTERED' (estado retirado) cuentan como En preparación
+  const prepRollsCount = rolls.filter((r) => normalizeRollStatus(r.status) === 'IN_PREPARATION').length;
   const readyApprovalRollsCount = rolls.filter((r) => r.status === 'READY_FOR_APPROVAL').length;
   const readyRollsCount = rolls.filter((r) => r.status === 'READY_FOR_PICKUP').length;
   const deliveredRollsCount = rolls.filter((r) => r.status === 'DELIVERED').length;
@@ -713,10 +714,6 @@ export const ProductionDetailPage: React.FC = () => {
           return;
         }
       }
-      if (roll.status === 'IN_PREPARATION' && newStatus === 'REGISTERED') {
-        toast.error('No se puede retroceder un rollo en preparación a estado registrado.');
-        return;
-      }
     }
 
     try {
@@ -746,7 +743,7 @@ export const ProductionDetailPage: React.FC = () => {
 
   // Opciones disponibles según rol y avance progresivo
   const getRollAvailableOptions = (roll: ProductionRoll) => {
-    const current = roll.status || 'REGISTERED';
+    const current = normalizeRollStatus(roll.status);
 
     const hasAllData = Boolean(
       roll.rollNumber?.trim() &&
@@ -767,7 +764,7 @@ export const ProductionDetailPage: React.FC = () => {
         if (opt.value === 'READY_FOR_PICKUP') {
           return hasAllData;
         }
-        return true; // REGISTERED, IN_PREPARATION, DELIVERED
+        return true; // IN_PREPARATION, DELIVERED
       });
     }
 
@@ -791,7 +788,6 @@ export const ProductionDetailPage: React.FC = () => {
     }
     return ROLL_STATUS_OPTIONS.filter(
       (opt) =>
-        opt.value === 'REGISTERED' ||
         opt.value === 'IN_PREPARATION' ||
         (hasAllData && opt.value === 'READY_FOR_APPROVAL')
     );
@@ -842,9 +838,9 @@ export const ProductionDetailPage: React.FC = () => {
         return '!bg-success-50/90 dark:!bg-success-950/50 !border-success-300 dark:!border-success-700 !text-success-700 dark:!text-success-300';
       case 'DELIVERED':
         return '!bg-slate-50/90 dark:!bg-slate-950/50 !border-slate-300 dark:!border-slate-700 !text-slate-700 dark:!text-slate-300';
+      case 'REGISTERED': // estado retirado: se muestra como En preparación
       case 'IN_PREPARATION':
         return '!bg-info-50/90 dark:!bg-info-950/50 !border-info-300 dark:!border-info-700 !text-info-700 dark:!text-info-300';
-      case 'REGISTERED':
       default:
         return '!bg-slate-50 dark:!bg-slate-800/90 !border-slate-300 dark:!border-slate-700 !text-slate-700 dark:!text-slate-300';
     }
@@ -874,7 +870,7 @@ export const ProductionDetailPage: React.FC = () => {
             <div className="w-40 sm:w-44 relative">
               <Select
                 options={getRollAvailableOptions(roll)}
-                value={roll.status || 'REGISTERED'}
+                value={normalizeRollStatus(roll.status)}
                 onChange={(val) => handleUpdateRollStatus(roll, val as RollStatus)}
                 disabled={isRollSelectDisabled(roll) || updatingRollId === roll.id}
                 className={`!py-1.5 !px-3 !text-xs !rounded-xl font-bold shadow-xs ${getRollStatusSelectClass(
@@ -1529,23 +1525,7 @@ export const ProductionDetailPage: React.FC = () => {
       </div>
 
       {/* 2.5 Resumen de Avances y Notificaciones por Rollo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 print:hidden">
-        <div className="p-4 rounded-3xl bg-slate-500/[0.06] border border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center font-bold shadow-xs">
-              <FileText className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                Registrados
-              </span>
-              <span className="text-xl font-black font-mono text-slate-900 dark:text-white">
-                {registeredRollsCount} <span className="text-xs font-sans text-slate-400 font-semibold">{registeredRollsCount === 1 ? 'rollo' : 'rollos'}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 print:hidden">
         <div className="p-4 rounded-3xl bg-info-500/[0.07] border border-info-500/20 flex items-center justify-between shadow-xs">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-info-500/20 text-info-700 dark:text-info-300 flex items-center justify-center font-bold shadow-xs">
