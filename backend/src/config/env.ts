@@ -67,6 +67,16 @@ export const env = {
   get WHATSAPP_APP_SECRET() {
     return readEnv('WHATSAPP_APP_SECRET');
   },
+  /**
+   * Consulta de RUC (SUNAT) vía servicio de terceros. RUC_API_URL admite el marcador {ruc},
+   * ej. https://api.proveedor.pe/v2/sunat/ruc?numero={ruc}. RUC_API_TOKEN se envía como Bearer.
+   */
+  get RUC_API_URL() {
+    return readEnv('RUC_API_URL');
+  },
+  get RUC_API_TOKEN() {
+    return readEnv('RUC_API_TOKEN');
+  },
   get WHATSAPP_DEFAULT_COUNTRY_CODE() {
     return readEnv('WHATSAPP_DEFAULT_COUNTRY_CODE') || '51';
   },

@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { AuthenticatedRequest } from '../../shared/types';
 import { prisma } from '../../config/prisma';
+import { RucLookupError, RucLookupService, isValidRucChecksum } from '../../services/ruc.service';
 
 export interface SupplierStats {
   total: number;
@@ -57,6 +58,7 @@ function validateDocument(doc: string): string | null {
   if (!/^\d+$/.test(doc)) return 'El RUC solo puede contener números.';
   if (doc.length !== 11) return 'El RUC debe tener exactamente 11 dígitos.';
   if (!RUC_PREFIXES.includes(doc.slice(0, 2))) return 'El RUC debe empezar con 10, 15, 17 o 20.';
+  if (!isValidRucChecksum(doc)) return 'El RUC no es válido: el dígito verificador no coincide. Revisa el número.';
   return null;
 }
 
@@ -183,6 +185,34 @@ export class SuppliersController {
   }
 
   /**
+   * Consultar datos de un RUC en SUNAT para autocompletar el formulario de proveedor
+   */
+  async lookupRuc(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const ruc = String(req.params.ruc || '').trim();
+      const invalid = validateDocument(ruc);
+      if (invalid) {
+        res.status(400).json({ success: false, error: invalid });
+        return;
+      }
+
+      const [data, existing] = await Promise.all([
+        RucLookupService.lookup(ruc),
+        prisma.supplier.findUnique({ where: { document: ruc }, select: { id: true, name: true } }),
+      ]);
+
+      res.status(200).json({ success: true, data: { ...data, existingSupplier: existing } });
+    } catch (error: unknown) {
+      if (error instanceof RucLookupError) {
+        res.status(error.httpStatus).json({ success: false, error: error.message, code: error.code });
+        return;
+      }
+      const errorMsg = error instanceof Error ? error.message : 'Error al consultar el RUC.';
+      res.status(500).json({ success: false, error: errorMsg });
+    }
+  }
+
+  /**
    * Crear un nuevo proveedor
    */
   async createSupplier(req: AuthenticatedRequest, res: Response): Promise<void> {
@@ -226,6 +256,17 @@ export class SuppliersController {
           error: `Ya existe un proveedor registrado con el documento ${cleanDoc} (${existing.name}).`,
         });
         return;
+      }
+
+      // Verificar que el RUC exista en SUNAT (aunque el usuario no haya usado el botón de búsqueda)
+      try {
+        await RucLookupService.assertExists(cleanDoc);
+      } catch (err: unknown) {
+        if (err instanceof RucLookupError) {
+          res.status(400).json({ success: false, error: `El RUC ${cleanDoc} no existe en SUNAT. Verifica el número.` });
+          return;
+        }
+        throw err;
       }
 
       // Verificar unicidad de Razón Social / Nombre
@@ -308,6 +349,17 @@ export class SuppliersController {
               error: `El documento ${cleanDoc} ya está en uso por otro proveedor (${duplicate.name}).`,
             });
             return;
+          }
+        }
+        if (cleanDoc !== existingSupplier.document) {
+          try {
+            await RucLookupService.assertExists(cleanDoc);
+          } catch (err: unknown) {
+            if (err instanceof RucLookupError) {
+              res.status(400).json({ success: false, error: `El RUC ${cleanDoc} no existe en SUNAT. Verifica el número.` });
+              return;
+            }
+            throw err;
           }
         }
         dataToUpdate.document = cleanDoc;

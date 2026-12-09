@@ -44,3 +44,15 @@ export interface UpdateSupplierDTO {
   status?: SupplierStatus;
   notes?: string;
 }
+
+/** Datos de un RUC consultados en SUNAT (para autocompletar el formulario). */
+export interface RucLookupData {
+  ruc: string;
+  name: string;
+  address: string;
+  status: string; // ACTIVO, BAJA DE OFICIO…
+  condition: string; // HABIDO, NO HABIDO…
+  isActive: boolean;
+  isHabido: boolean;
+  existingSupplier: { id: string; name: string } | null;
+}

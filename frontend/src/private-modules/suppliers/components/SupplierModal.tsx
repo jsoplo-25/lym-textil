@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Truck, Save, Building2, Phone, Mail, MapPin, Layers, FileText, Activity, Loader2, AlertCircle } from 'lucide-react';
+import { Truck, Save, Building2, Phone, Mail, MapPin, Layers, FileText, Activity, Loader2, AlertCircle, Search } from 'lucide-react';
 import type { Supplier, CreateSupplierDTO, UpdateSupplierDTO, SupplierStatus } from '../types/suppliers.types';
+import { suppliersService } from '../services/suppliers.service';
+import { isValidRucChecksum } from '../lib/ruc';
 import { Modal } from '../../../shared/ui/Modal';
 import { Alert } from '../../../shared/ui/Alert';
 import { Select, type SelectOption } from '../../../shared/ui/Select';
@@ -45,6 +47,9 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
 
   useEffect(() => {
     if (editingSupplier) {
@@ -72,6 +77,8 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
     }
     setError(null);
     setFieldErrors({});
+    setDuplicateOf(null);
+    setLookupError(null);
   }, [editingSupplier, isOpen]);
 
   const validateForm = (): boolean => {
@@ -89,6 +96,8 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
       errors.document = 'El RUC debe tener exactamente 11 dígitos.';
     } else if (!RUC_PREFIXES.includes(cleanDoc.slice(0, 2))) {
       errors.document = 'El RUC debe empezar con 10, 15, 17 o 20.';
+    } else if (!isValidRucChecksum(cleanDoc)) {
+      errors.document = 'El RUC no es válido: el dígito verificador no coincide. Revisa el número.';
     } else {
       const isDuplicateDoc = existingSuppliers.some(
         (s) => s.document.toUpperCase() === cleanDoc && s.id !== editingSupplier?.id
@@ -159,6 +168,35 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
   const handleDocumentChange = (val: string) => {
     setDocument(val.replace(/\D/g, '').slice(0, 11));
     clearFieldError('document');
+    // El resultado de una consulta anterior ya no corresponde a este RUC
+    setDuplicateOf(null);
+    setLookupError(null);
+  };
+
+  const canLookup =
+    /^\d{11}$/.test(document) && RUC_PREFIXES.includes(document.slice(0, 2)) && isValidRucChecksum(document) && !isLookingUp;
+
+  const handleLookupRuc = async () => {
+    if (!canLookup) return;
+    setIsLookingUp(true);
+    setDuplicateOf(null);
+    setLookupError(null);
+    try {
+      const data = await suppliersService.lookupRuc(document);
+      // Razón social siempre; dirección solo si el usuario aún no escribió una
+      setName(data.name);
+      clearFieldError('name');
+      if (data.address && !address.trim()) setAddress(data.address);
+      // Un RUC ya registrado es un error: no se puede crear otro proveedor con el mismo RUC
+      if (data.existingSupplier && data.existingSupplier.id !== editingSupplier?.id) {
+        setDuplicateOf(data.existingSupplier.name);
+      }
+    } catch (err: unknown) {
+      const apiError = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      setLookupError(apiError || 'No se pudo consultar el RUC. Puedes completar los datos manualmente.');
+    } finally {
+      setIsLookingUp(false);
+    }
   };
 
   const handleNameChange = (val: string) => {
@@ -269,12 +307,28 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
                 value={document}
                 onChange={(e) => handleDocumentChange(e.target.value)}
                 placeholder="Ej. 20601234567"
-                className={`w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-bold transition-all font-mono ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && canLookup) {
+                    e.preventDefault();
+                    handleLookupRuc();
+                  }
+                }}
+                className={`w-full pl-10 pr-12 py-2.5 bg-slate-50 dark:bg-slate-900/60 border rounded-xl text-sm font-bold transition-all font-mono ${
                   fieldErrors.document
                     ? 'border-error-500 text-error-900 dark:text-error-200 focus:outline-none focus:ring-2 focus:ring-error-500/20 focus:border-error-500'
                     : 'border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500'
                 }`}
               />
+              <button
+                type="button"
+                onClick={handleLookupRuc}
+                disabled={!canLookup}
+                title={canLookup ? 'Buscar razón social y dirección por RUC' : 'Ingresa un RUC válido de 11 dígitos'}
+                aria-label="Buscar RUC"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-primary-600 hover:bg-primary-500 text-white flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {isLookingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              </button>
             </div>
             {fieldErrors.document ? (
               <p className="text-[11px] text-error-500 font-medium flex items-center gap-1 mt-1">
@@ -283,6 +337,20 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
               </p>
             ) : (
               <p className="text-[11px] text-slate-400 mt-1">RUC de 11 dígitos, único por proveedor</p>
+            )}
+
+            {lookupError && (
+              <p className="text-[11px] text-error-500 font-medium flex items-start gap-1 mt-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span>{lookupError}</span>
+              </p>
+            )}
+
+            {duplicateOf && (
+              <p className="text-[11px] text-error-500 font-medium flex items-start gap-1 mt-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span>Este RUC ya está registrado como «{duplicateOf}».</span>
+              </p>
             )}
           </div>
 

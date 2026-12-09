@@ -4,6 +4,7 @@ import type {
   SupplierStats,
   CreateSupplierDTO,
   UpdateSupplierDTO,
+  RucLookupData,
 } from '../types/suppliers.types';
 
 export const suppliersService = {
@@ -17,6 +18,11 @@ export const suppliersService = {
 
   async getSupplierById(id: string): Promise<Supplier> {
     const res = await axiosInstance.get(`/suppliers/${id}`);
+    return res.data.data;
+  },
+
+  async lookupRuc(ruc: string): Promise<RucLookupData> {
+    const res = await axiosInstance.get(`/suppliers/lookup-ruc/${encodeURIComponent(ruc)}`);
     return res.data.data;
   },
 
